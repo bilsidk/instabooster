@@ -1,9 +1,11 @@
 const pool = require('../db/pool');
+const referral = require('../services/referralService');
 
 async function getMe(req, res, next) {
   try {
     const r = await pool.query(
       `SELECT ia.id, ia.username, ia.username AS instagram_username, ia.profile_pic_url,
+              ia.instagram_user_id, ia.account_type,
               ia.coins, ia.role, ia.is_premium, ia.is_banned, ia.created_at,
               (SELECT COUNT(*) FROM completions WHERE user_id = ia.id) AS tasks_completed,
               (SELECT COUNT(*) FROM tasks WHERE user_id = ia.id) AS campaigns_created
@@ -51,4 +53,10 @@ async function deleteMe(req, res, next) {
   finally { client.release(); }
 }
 
-module.exports = { getMe, deleteMe };
+async function getReferral(req, res, next) {
+  try {
+    res.json(await referral.getReferralInfo(req.userId));
+  } catch (err) { next(err); }
+}
+
+module.exports = { getMe, deleteMe, getReferral };

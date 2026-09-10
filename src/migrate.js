@@ -157,14 +157,15 @@ async function runAdditiveMigration() {
 
 async function migrate() {
   try {
-    // Apply additive changes first (safe on existing DB)
-    await runAdditiveMigration();
-    console.log('[Migrate] Additive migration applied');
-    // Full schema only if explicitly requested
+    // Full schema first (creates base tables on an empty DB), then additive.
+    // Order matters: the additive block references instagram_accounts etc., so on a
+    // brand-new/empty DB the schema must exist before additive runs.
     if (process.argv.includes('--full')) {
       await pool.query(SCHEMA);
       console.log('[Migrate] Full schema applied');
     }
+    await runAdditiveMigration();
+    console.log('[Migrate] Additive migration applied');
     process.exit(0);
   } catch (err) {
     console.error('[Migrate] Error:', err.message);

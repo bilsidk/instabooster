@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>InstaGrowth — grow your Instagram by helping others grow</title>
+<meta name="description" content="InstaGrowth is an engagement exchange for Instagram creators. Earn coins by completing verified follow, like and comment tasks, then spend them to run your own growth campaigns.">
+<meta name="theme-color" content="#0A0A0F">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="InstaGrowth — grow your Instagram by helping others grow">
+<meta property="og:description" content="Earn coins with verified Instagram tasks, spend them on your own growth campaigns.">
+<meta property="og:image" content="favicon-512.png">
+
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<style>
+/* Palette mirrors mobile/src/theme.js exactly — the two surfaces must not drift.
+   Only `--primary` differs from the SubsBooster reference: IG pink, not indigo. */
+:root{
+  --bg:#0A0A0F; --card:#13131A; --elevated:#1C1C26; --input:#1A1A24;
+  --primary:#E1306C; --primary-dark:#B8004E; --glow:rgba(225,48,108,.2);
+  --link:#6C63FF; --gold:#FFD166; --success:#06D6A0; --danger:#EF476F; --warning:#FFB703;
+  --text:#FFFFFF; --text2:#9999BB; --muted:#555570; --border:#2A2A3A;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-bottom:70px}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:inherit}
+input,select,textarea{font-family:inherit;font-size:15px;color:var(--text);background:var(--input);border:1px solid var(--border);border-radius:12px;padding:12px 14px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--primary)}
+a{color:var(--link)}
+img{max-width:100%}
+
+.screen{padding:16px;flex:1}
+.header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:5}
+.header h1{font-size:17px;font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-weight:700;color:var(--gold);font-size:13px}
+
+.tabbar{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--border);max-width:520px;margin:0 auto;z-index:10}
+.tabbar button{flex:1;padding:10px 0 12px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:600}
+.tabbar button.active{color:var(--primary)}
+.tabbar .ico{font-size:21px;line-height:1}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px}
+.card.tappable{cursor:pointer;transition:border-color .15s}
+.card.tappable:hover{border-color:var(--primary)}
+.btn{display:block;width:100%;background:var(--primary);color:#fff;font-weight:600;font-size:15px;padding:13px;border-radius:12px;text-align:center;transition:opacity .15s}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.secondary{background:transparent;border:1px solid var(--primary);color:var(--primary)}
+.btn.neutral{background:var(--elevated);border:1px solid var(--border)}
+.btn.danger-outline{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+.btn.small{width:auto;padding:9px 16px;font-size:13px;display:inline-block}
+
+/* Post picker. Captions are unreliable (often junk or empty), so posts are chosen
+   visually by thumbnail. 3-up grid, square tiles, selected state on the border. */
+.media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 2px}
+.media-item{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:2px solid var(--border);background:var(--elevated);padding:0;display:block}
+.media-item img{width:100%;height:100%;object-fit:cover;display:block}
+.media-item .ph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:22px}
+.media-item.sel{border-color:var(--primary);box-shadow:0 0 0 3px var(--glow)}
+.media-item .mt{position:absolute;top:5px;inset-inline-end:6px;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.media-item .cap{position:absolute;bottom:0;inset-inline-start:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:10px;padding:10px 4px 3px;text-align:center;white-space:nowrap;overflow:hidden}
+/* Language picker. A button grid rather than a <select>: <option> strips markup so a
+   flag IMAGE is impossible inside one, and Windows has no flag-emoji font (the GB flag
+   renders as the literal letters "GB"). Flags are therefore <img>. */
+/* Language picker — same pattern as the live SubsBooster app: a native
+   <details>/<summary> disclosure, so it opens and closes with no JS state. */
+.langpick{position:relative}
+.langpick summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
+.langpick summary::-webkit-details-marker{display:none}
+.langpick summary img,.langmenu button img{width:22px;height:16px;border-radius:2px;flex-shrink:0;object-fit:cover}
+.langmenu{position:absolute;inset-inline-end:0;top:calc(100% + 6px);background:var(--elevated);border:1px solid var(--border);border-radius:10px;overflow-y:auto;max-height:320px;min-width:190px;z-index:30;box-shadow:0 14px 44px rgba(0,0,0,.55)}
+.langmenu button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:none;color:var(--text);padding:10px 14px;text-align:start;cursor:pointer;font-size:14px}
+.langmenu button:hover{background:var(--glow)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{padding:8px 16px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text2);font-size:13px;font-weight:500}
+.chip.active{border-color:var(--primary);background:var(--glow);color:var(--primary)}
+
+.row-item{display:flex;align-items:center;gap:12px}
+.row-item .avatar{width:44px;height:44px;border-radius:50%;background:var(--elevated);display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden;flex-shrink:0}
+.row-item .avatar img{width:100%;height:100%;object-fit:cover}
+.row-item .info{flex:1;min-width:0}
+.row-item .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-item .meta{color:var(--text2);font-size:12.5px;margin-top:2px}
+.row-item .act{white-space:nowrap}
+
+.label{color:var(--text2);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px}
+.hint{color:var(--text2);font-size:12.5px;margin-top:6px;line-height:1.45}
+.error{color:var(--danger);font-size:13.5px;margin-top:10px;text-align:center;line-height:1.4}
+.success-text{color:var(--success);font-size:13.5px;margin-top:10px;text-align:center}
+.empty{color:var(--text2);text-align:center;padding:50px 20px;line-height:1.5}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center;padding:32px}
+
+.stat-grid{display:flex;gap:10px}
+.stat-grid .card{flex:1;text-align:center;margin-bottom:0}
+.stat-grid .big{font-size:26px;font-weight:800;color:var(--text)}
+.stat-grid .big.gold{color:var(--gold)}
+.stat-grid .lbl{color:var(--text2);font-size:12px;margin-top:3px}
+
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:none}
+.row .l{color:var(--text2);font-size:14px}
+.row .v{font-weight:600;font-size:14px}
+
+.profile-head{display:flex;flex-direction:column;align-items:center;padding:26px 0 14px}
+.profile-head img{width:78px;height:78px;border-radius:50%;border:2px solid var(--primary);object-fit:cover}
+.profile-head .ph{width:78px;height:78px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700}
+.profile-head h2{margin-top:10px;font-size:18px}
+.profile-head .email{color:var(--text2);font-size:13px;margin-top:2px}
+
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.badge.active{background:rgba(6,214,160,.15);color:var(--success)}
+.badge.paused{background:rgba(255,183,3,.15);color:var(--warning)}
+.badge.completed{background:rgba(108,99,255,.15);color:var(--link)}
+.badge.cancelled{background:rgba(85,85,112,.2);color:var(--muted)}
+.badge.type{background:var(--glow);color:var(--primary)}
+
+.progress{height:6px;background:var(--elevated);border-radius:999px;overflow:hidden;margin-top:10px}
+.progress > i{display:block;height:100%;background:var(--primary);border-radius:999px;transition:width .3s}
+
+.hero-badge{display:inline-block;background:var(--glow);color:var(--primary);border:1px solid var(--primary);border-radius:999px;padding:5px 14px;font-size:12px;font-weight:700;margin-bottom:18px}
+.feat{display:flex;gap:10px;text-align:start;width:100%;max-width:340px;margin:9px 0}
+.feat .ic{font-size:20px;flex-shrink:0}
+.feat .ft{font-weight:600;font-size:14px}
+.feat .fd{color:var(--text2);font-size:12.5px;line-height:1.45;margin-top:2px}
+
+.spinner{width:22px;height:22px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.countdown{background:var(--elevated);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;margin-top:12px}
+.countdown .lbl{color:var(--text2);font-size:13px}
+.countdown .num{color:var(--primary);font-size:28px;font-weight:800;margin-top:4px}
+
+.steps{counter-reset:s;margin-top:6px}
+.steps li{list-style:none;counter-increment:s;position:relative;padding-inline-start:30px;margin:9px 0;color:var(--text2);font-size:13.5px;line-height:1.5}
+.steps li::before{content:counter(s);position:absolute;inset-inline-start:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--glow);color:var(--primary);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;animation:fade .15s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;width:100%;max-width:420px;box-shadow:0 24px 70px rgba(0,0,0,.55);animation:pop .18s ease}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.modal h3{font-size:17px;font-weight:700;margin-bottom:6px}
+.modal .modal-msg{color:var(--text2);font-size:13.5px;line-height:1.55;margin-bottom:14px;white-space:pre-wrap}
+.modal .field{margin-bottom:12px}
+.modal .field > label{display:block;color:var(--text2);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.modal .modal-actions{display:flex;gap:10px;margin-top:18px}
+.modal .modal-actions .btn{flex:1}
+
+.toast-wrap{position:fixed;left:0;right:0;bottom:84px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:200;pointer-events:none;padding:0 16px}
+.toast{background:var(--elevated);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px 16px;font-size:14px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 34px rgba(0,0,0,.45);animation:toastin .22s ease}
+.toast.err{border-color:var(--danger)}
+.toast.ok{border-color:var(--success)}
+@keyframes toastin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.banner{border-radius:12px;padding:11px 14px;font-size:13px;line-height:1.5;margin-bottom:12px}
+.banner.warn{background:rgba(255,183,3,.12);border:1px solid var(--warning);color:var(--warning)}
+</style>
+</head>
+<body>
+<div id="app"><div class="center">
+  <img src="favicon-192.png" alt="" width="76" height="76" style="margin-bottom:14px" onerror="this.style.display='none'">
+  <h1 style="font-size:26px;margin-bottom:8px">InstaGrowth</h1>
+  <p style="color:#9999BB;max-width:340px;margin-bottom:18px">Grow your Instagram by helping other creators grow.</p>
+  <div class="spinner"></div>
+  <noscript><p style="color:#9999BB;margin-top:16px">InstaGrowth requires JavaScript. Please enable it to continue.</p></noscript>
+</div></div>
+<!-- OPERATOR-BLOCK-START — added 2026-09-09 for Meta business verification.
+     Sits OUTSIDE #app on purpose: app.js replaces #app entirely on first render, so
+     anything inside it is invisible to a crawler that does not execute JavaScript —
+     and Meta's verification checks the page for the legal business name. Safe to
+     delete this whole block once verification is granted. -->
+<footer style="max-width:520px;margin:0 auto;padding:18px 16px 84px;color:#9999BB;font-size:12.5px;line-height:1.7;text-align:center">
+  InstaGrowth is operated by <strong>VIP Store</strong> (BEN OUN BILEL)<br>
+  Cité El Fateh, Bir Ali Ben Khelifa, Sfax 3040, Tunisia · Tax ID 19420836<br>
+  <a href="mailto:support@subsbooster.com" style="color:#9999BB">support@subsbooster.com</a> ·
+  <a href="privacy.html" style="color:#9999BB">Privacy</a> ·
+  <a href="terms.html" style="color:#9999BB">Terms</a>
+</footer>
+<!-- OPERATOR-BLOCK-END -->
+<!-- i18n must load BEFORE app.js: it defines the global t() that every view function calls,
+     and it sets <html dir> on boot so RTL is correct on first paint, not after a flash. -->
+<script src="i18n.js?v=3"></script>
+<script src="app.js?v=15"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      // Ask the browser to re-check sw.js on every load. Without this an installed
+      // worker can keep serving a stale shell for a day, which pins the user to old
+      // app.js no matter how many times it is redeployed.
+      try { reg.update(); } catch (e) {}
+    }).catch(function () {});
+
+    // A new worker took over -> reload ONCE so the page runs the new code.
+    // The guard stops a reload loop if the message arrives repeatedly.
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.type === 'sw-updated' && !reloaded) {
+        reloaded = true;
+        location.reload();
+      }
+    });
+  });
+}
+</script>
+</body>
+</html>

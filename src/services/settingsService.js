@@ -17,12 +17,60 @@ let _recoveryTimer = null;
 const DEFAULTS = {
   daily_limit_user:         50,
   daily_limit_premium:      150,
-  coins_follow:             5,
-  coins_like:               3,
-  coins_comment:            6,
-  house_margin:             3,
+  // Pricing is deliberately SPREAD by how verifiable a task is, not by how much work it
+  // is. follow/like can never be verified per-user (the API exposes no follower or liker
+  // list), so they are priced low enough that farming them is not worth the time.
+  // Comment-anchored tasks are exactly verifiable AND auditable — they are the product.
+  coins_follow:             3,    // unverifiable - cheap on purpose
+  coins_like:               2,    // unverifiable - cheap on purpose
+  coins_comment:            12,   // exact: the API names the commenter
+  coins_like_comment:       14,   // exact (verified via its comment) - the DEFAULT task
+  coins_full:               20,   // follow+like+comment, exact via its comment
+  house_margin:             3,    // legacy fallback
+  margin_unverified:        3,    // follow / like - absorbs unavoidable fraud
+  margin_verified:          4,    // comment-anchored types
+
+  // Per-surface economics. 0 = identical on web and mobile (the default).
+  //
+  // ⚠️ Think before copying SubsShare here. There, web is paid better to push buyers
+  // off Google Play and dodge its 30% cut on purchases — InstaGrowth has no purchases,
+  // so that reason does not apply. And web is the WEAKER surface for anti-farm: its
+  // device_id lives in localStorage, so any incognito window is a fresh "device" and
+  // MAX_ACCOUNTS_PER_DEVICE (3) is trivially bypassed. Mobile at least has a stable
+  // per-install id. Paying web more pays more on the surface that is easier to farm.
+  //
+  // Positive = web earns more / costs less. Negative = mobile is favoured.
+  web_reward_bonus_pct:     0,    // % added to the earner reward on web
+  web_slot_discount_pct:    0,    // % off the campaign slot cost on web
+
+  // ─── Operational controls (ported from SubsBooster's admin panel) ───────────
+  // Shown as a persistent banner to every user. Empty = no banner.
+  maintenance_message:      '',
+  // One-time popup on app open. Empty = none.
+  announcement_message:     '',
+  announcement_link:        '',
+  announcement_platform:    'both',   // both | web | mobile
+  // Task types the owner has switched OFF. Stored as a JSON array of type names;
+  // a disabled type disappears from the create screen AND is rejected server-side,
+  // so an old client cannot keep creating campaigns of a retired type.
+  disabled_task_types:      [],
+  // Per-type daily cap, 0 = unlimited. Lets the owner throttle the UNVERIFIABLE types
+  // (follow/like) independently of the verified ones without changing prices.
+  daily_cap_by_type:        {},
   completion_delay_seconds: 30,
   max_campaigns_per_user:   5,
+
+  // ─── Release control — retire old builds without a Play update ─────────────
+  // 0 means NO GATE. Clients must treat any non-positive value as disabled, so
+  // shipping this key can never accidentally lock everyone out.
+  min_supported_version:    0,   // below this, the client demands an update
+  latest_version:           0,   // shown as "an update is available"
+  update_message:           '',  // auto-translated, like the other banners
+
+  // ─── Feature kill-switches — turn a surface off everywhere, no app update ───
+  // Absent key = feature ON. Never ship a default-off map here: adding a new flag
+  // would silently disable that surface for every existing user.
+  features:                 {},
 };
 
 // ─── Email ────────────────────────────────────────────────────────────────────

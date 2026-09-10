@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const pool = require('../db/pool');
+const referral = require('../services/referralService');
 const instagram = require('../services/instagramService');
 const cfg = require('../config');
 
@@ -12,7 +13,7 @@ setInterval(() => {
   for (const [k, v] of _sessions) { if (v.at < cutoff) _sessions.delete(k); }
 }, 60 * 1000);
 
-async function _upsertAccount(userInfo, accessToken, expiresIn, deviceId) {
+async function _upsertAccount(userInfo, accessToken, expiresIn, deviceId, referralCode) {
   const expiry = new Date(Date.now() + (expiresIn || 5184000) * 1000);
 
   // Check history: block banned re-signups, skip bonus for returning users
@@ -61,6 +62,14 @@ async function _upsertAccount(userInfo, accessToken, expiresIn, deviceId) {
        ON CONFLICT (instagram_user_id) DO UPDATE SET bonus_granted = TRUE, updated_at = NOW()`,
       [userInfo.instagramUserId]
     );
+  }
+
+  // Referrals are recorded for genuinely NEW accounts only — `alreadyGotBonus`
+  // means account_history has seen this Instagram id before, so a deleted-and-
+  // recreated account cannot claim a referral a second time. Nothing is paid here
+  // (see referralService header); this only records the pending relationship.
+  if (is_new && !alreadyGotBonus && referralCode) {
+    await referral.applyReferralAtSignup(id, referralCode);
   }
 
   if (deviceId) {
@@ -131,7 +140,15 @@ async function instagramCallback(req, res, next) {
     const userInfo = await instagram.getInstagramUserInfo(accessToken);
     if (!userInfo) return res.redirect(`${BASE}/auth/done?error=profile_fetch_failed`);
 
-    const userId = await _upsertAccount(userInfo, accessToken, expiresIn, null);
+    // The referral code rides inside the client-generated `state` as a `~REF`
+    // suffix (see web/app.js generateState). State is the only value that survives
+    // the round trip through Instagram, so this needs no extra server-side storage
+    // and cannot be tampered with any more than the state itself already could be.
+    // A bad or unknown code is ignored by applyReferralAtSignup.
+    const tilde = state.indexOf('~');
+    const referralCode = tilde > -1 ? state.slice(tilde + 1) : null;
+
+    const userId = await _upsertAccount(userInfo, accessToken, expiresIn, null, referralCode);
     const token = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '30d' });
 
     // Token goes into session store only — not in the redirect URL
@@ -147,9 +164,18 @@ async function instagramCallback(req, res, next) {
 
 async function instagramStatus(req, res, next) {
   try {
-    const { session_id, device_id } = req.query;
-    if (!session_id) return res.status(400).json({ error: 'session_id required' });
-    const entry = _sessions.get(session_id);
+    // Read `sid` FIRST. Namecheap's mod_security returns a 403 HTML page for any request
+    // carrying a `session_id` query parameter — it matches a session-fixation signature —
+    // so the request never reaches Express at all. Verified 2026-09-03: `?sid=x` and
+    // `?sessionid=x` both reach Node (400), `?session_id=x` is 403 regardless of value.
+    // That silently blocked EVERY login: the client saw a non-JSON non-200 and reported
+    // "Sign-in failed". `session_id` is still accepted for older builds, but any client
+    // sending it is blocked upstream anyway — it can only ever arrive on a host without
+    // that rule. Do not rename this back.
+    const { sid, session_id, device_id } = req.query;
+    const sessionKey = sid || session_id;
+    if (!sessionKey) return res.status(400).json({ error: 'sid required' });
+    const entry = _sessions.get(sessionKey);
     if (!entry) return res.json({ ready: false });
 
     // The OAuth callback has no device context, so the device cap is enforced
@@ -160,7 +186,7 @@ async function instagramStatus(req, res, next) {
         [device_id, entry.userId]
       );
       if (parseInt(deviceCount.rows[0].n, 10) >= cfg.MAX_ACCOUNTS_PER_DEVICE) {
-        _sessions.delete(session_id);
+        _sessions.delete(sessionKey);
         return res.status(403).json({ ready: true, error: 'Too many accounts on this device.', code: 'DEVICE_LIMIT' });
       }
       await pool.query('UPDATE instagram_accounts SET device_id = $1 WHERE id = $2', [device_id, entry.userId]);
@@ -170,7 +196,9 @@ async function instagramStatus(req, res, next) {
       );
     }
 
-    _sessions.delete(session_id);
+    // Single-use: delete by the SAME key we looked up with. Deleting by `session_id` here
+    // would no-op whenever the client sent `sid`, leaving the session replayable.
+    _sessions.delete(sessionKey);
     return res.json({ ready: true, token: entry.token });
   } catch (err) { next(err); }
 }

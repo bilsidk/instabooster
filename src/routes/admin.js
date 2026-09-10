@@ -3,6 +3,8 @@ const { authenticate } = require('../middleware/auth');
 const {
   getStatus, updateSettings, setMode,
   promoteUser, grantCoins, getUsers, banUser,
+  selfTest, getAnalytics,
+  setTestAccount, getTopUsers,
 } = require('../controllers/adminController');
 
 const router = Router();
@@ -13,5 +15,9 @@ router.post('/promote',    authenticate, promoteUser);
 router.post('/grant-coins', authenticate, grantCoins);
 router.get('/users',       authenticate, getUsers);
 router.post('/ban',        authenticate, banUser);
+router.get('/selftest',    authenticate, selfTest);
+router.get('/analytics',   authenticate, getAnalytics);
+router.post('/test-account', authenticate, setTestAccount);
+router.get('/top-users',   authenticate, getTopUsers);
 
 module.exports = router;

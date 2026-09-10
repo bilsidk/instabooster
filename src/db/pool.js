@@ -2,11 +2,16 @@ const { Pool } = require('pg');
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const isProd = process.env.NODE_ENV === 'production';
+// Local Postgres (e.g. Namecheap cPanel) does not speak SSL — force it OFF for
+// localhost/127.0.0.1 regardless of NODE_ENV. Otherwise use SSL for Neon / Railway
+// (production), allowing self-signed certs common on PaaS.
+const isLocalDb = !!DATABASE_URL && /@(localhost|127\.0\.0\.1)[:/]/.test(DATABASE_URL);
 
-// Use SSL for Neon and Railway (production) — allow self-signed certs common on PaaS
-const sslConfig = isProd || (DATABASE_URL && DATABASE_URL.includes('neon.tech'))
-  ? { rejectUnauthorized: process.env.DB_SSL_NO_VERIFY !== 'true' }
-  : false;
+const sslConfig = isLocalDb
+  ? false
+  : (isProd || (DATABASE_URL && DATABASE_URL.includes('neon.tech')))
+    ? { rejectUnauthorized: process.env.DB_SSL_NO_VERIFY !== 'true' }
+    : false;
 
 const pool = new Pool({
   connectionString: DATABASE_URL,

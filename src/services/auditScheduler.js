@@ -133,3 +133,14 @@ function startAuditScheduler() {
 }
 
 module.exports = { startAuditScheduler, runAudit };
+
+// CLI entrypoint for hosts where in-process node-cron is unreliable (e.g. Namecheap
+// cPanel/lsnode idles the app). Run one sweep and exit:  node src/services/auditScheduler.js
+// Wire this to a cPanel Cron Job (e.g. every 30 min) via the nodevenv wrapper node.
+if (require.main === module) {
+  require('dotenv').config();
+  runAudit()
+    .then((r) => { logger.info('Audit (CLI) done', r); return pool.end(); })
+    .then(() => process.exit(0))
+    .catch((err) => { logger.error('Audit (CLI) failed', { error: err.message }); process.exit(1); });
+}

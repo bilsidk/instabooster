@@ -1,0 +1,52 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+      android:name=".MainApplication"
+      android:label="@string/app_name"
+      android:icon="@mipmap/ic_launcher"
+      android:roundIcon="@mipmap/ic_launcher_round"
+      android:allowBackup="false"
+      android:theme="@style/AppTheme"
+      android:usesCleartextTraffic="${usesCleartextTraffic}"
+      android:supportsRtl="true">
+      <activity
+        android:name=".MainActivity"
+        android:label="@string/app_name"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+        android:screenOrientation="portrait"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:exported="true">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+        <!-- REMOVED: an autoVerify App Link for https://viralboostnow.com/auth. That is
+             SubsBooster's apex domain, not this app's API host (insta.viralboostnow.com),
+             so it could never verify — there is no assetlinks.json there naming this app.
+             An unverified App Link does not fail quietly: it adds this app to the system
+             chooser for unrelated https links on someone else's domain. The OAuth return
+             uses the com.instagrowth:// scheme below and never needed it. -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="com.instagrowth" android:host="auth" />
+        </intent-filter>
+      </activity>
+    </application>
+
+    <!-- Android 11+ package visibility. Without this the platform hides other apps from
+         us, so Linking.openURL / canOpenURL for an Instagram permalink can fail with
+         nothing in the log to explain it — and opening the post IS the task. Mirrors
+         SubsBooster, which declares the same VIEW/https intent plus the YouTube package. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <package android:name="com.instagram.android" />
+    </queries>
+</manifest>

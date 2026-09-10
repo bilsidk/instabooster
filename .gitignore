@@ -1,9 +1,57 @@
-node_modules/
+# ─── Secrets — NEVER commit ──────────────────────────────────────────────────
+# A populated backend/.env was committed to this repo while it was PUBLIC
+# (commits 3d713530 and 1a3b9bf6, 8 lines each). Deleting the file later did
+# nothing — git history is permanent, and anyone who cloned or scraped it in the
+# meantime still holds those values. Only rotating the secrets fixes that.
+# Keep this block first and keep it broad.
 .env
-*.log
-.DS_Store
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.keystore
+!debug.keystore
+google-services.json
+GoogleService-Info.plist
+
+# ─── Dependencies ────────────────────────────────────────────────────────────
+node_modules/
+
+# ─── Build output ────────────────────────────────────────────────────────────
 dist/
 build/
 .expo/
+*.log
 
-mobile/
+# Android
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/app/.cxx/
+mobile/android/local.properties
+*.apk
+*.aab
+*.iml
+
+# iOS
+mobile/ios/build/
+mobile/ios/Pods/
+mobile/ios/*.xcworkspace/xcuserdata/
+mobile/ios/*.xcodeproj/xcuserdata/
+
+# ─── Deploy archives ─────────────────────────────────────────────────────────
+# Rebuilt from source on every deploy; committing them bloats history with
+# binaries that are stale the moment anything changes.
+*.tar.gz
+*.zip
+
+# ─── Editor / OS ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# NOTE: `mobile/` used to be ignored wholesale (old .gitignore line 9). That left
+# ~36 files — AuthContext, all 8 screens, all 15 locale files — with NO version
+# history at all. It is now tracked; only its build output is excluded above.

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Config from 'react-native-config';
 
 export async function getDeviceId() {
   try {
@@ -12,7 +13,12 @@ export async function getDeviceId() {
 }
 
 
-const BASE_URL = 'https://insta-production-91be.up.railway.app';
+// Read the host from config — never hardcode it. This was pinned to the old Railway URL
+// while instagramAuth.js correctly used Config.API_URL, so after the move to Namecheap the
+// login itself succeeded and then every authenticated call went to a host that no longer
+// exists. Railway's 404 body uses `message`, not `error`, so it surfaced as a bare
+// "Request failed (404)" with nothing pointing at the wrong host.
+const BASE_URL = Config.API_URL;
 
 async function request(method, path, body) {
   const token = await AsyncStorage.getItem('token');

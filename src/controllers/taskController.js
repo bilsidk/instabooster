@@ -5,6 +5,26 @@ const antiCheat = require('../services/antiCheatService');
 const instagram = require('../services/instagramService');
 const logger = require('../utils/logger');
 
+/**
+ * Which surface is this request from? The web SPA generates device ids prefixed
+ * `web_` (see web/app.js getDeviceId), mobile uses `dev_`.
+ *
+ * ⚠️ CLIENT-CONTROLLED. Anyone can send a `web_` id from anywhere, so this is only
+ * safe for PRICING, never for a security decision. If web is ever paid more than
+ * mobile, a farmer simply claims to be on web — which is exactly why the default
+ * multipliers are 0.
+ */
+function isWebSurface(deviceId) {
+  return typeof deviceId === 'string' && deviceId.startsWith('web_');
+}
+
+/** Apply the per-surface reward bonus. Rounds to a whole coin, never below 1. */
+function surfaceReward(base, deviceId, appSettings) {
+  const pct = appSettings.web_reward_bonus_pct ?? 0;
+  if (!pct || !isWebSurface(deviceId)) return base;
+  return Math.max(1, Math.round(base * (1 + pct / 100)));
+}
+
 async function getAvailableTasks(req, res, next) {
   try {
     const { type } = req.query;
@@ -66,7 +86,16 @@ async function createTask(req, res, next) {
     const slots = parseInt(followers_wanted, 10);
 
     if (!slots || slots < 1) return res.status(400).json({ error: 'Slot count required' });
-    if (!['follow', 'like', 'comment'].includes(task_type))
+    // Enforced HERE, not just hidden in the UI: an older app build still has the type
+    // in its picker, so hiding it client-side alone would let those users keep creating
+    // campaigns of a type the owner has retired.
+    {
+      const off = (await settings.getSettings()).disabled_task_types || [];
+      if (Array.isArray(off) && off.includes(task_type)) {
+        return res.status(400).json({ error: 'That task type is currently unavailable.', code: 'TASK_TYPE_DISABLED' });
+      }
+    }
+    if (!['follow', 'like', 'comment', 'like_comment', 'full'].includes(task_type))
       return res.status(400).json({ error: 'Invalid task_type' });
     if (task_type !== 'follow' && !instagram_media_id)
       return res.status(400).json({ error: 'instagram_media_id required for like/comment campaigns' });
@@ -82,15 +111,74 @@ async function createTask(req, res, next) {
     if (me.is_banned)
       return res.status(403).json({ error: me.ban_reason || 'Account suspended', code: 'BANNED' });
 
+    // ── Private-account gate ────────────────────────────────────────────────
+    // A private account breaks every task type: follows become REQUESTS the owner
+    // must approve (and can decline, harvesting free requests while verification
+    // fails), and like/comment posts are invisible to non-followers entirely. The
+    // campaign would consume slots while failing every verification.
+    //
+    // The Graph API exposes no privacy field, and a cross-account media read fails
+    // identically for PUBLIC posts (subcode 33), so it cannot discriminate. oEmbed
+    // can: Instagram refuses to embed media the caller may not see. For like/comment
+    // we check the target post; for follow there is no target, so the owner's newest
+    // post stands in as a proxy for the account.
+    //
+    // FAILS OPEN. A null result — oEmbed down, rate limited, or the owner has NO
+    // POSTS AT ALL (nothing to use as a proxy) — must never block a legitimate
+    // campaign. The no-posts case is genuinely undetectable; repeated verification
+    // failure is the only backstop there.
+    {
+      let checkUrl = instagram_media_permalink ? String(instagram_media_permalink) : null;
+      if (task_type === 'follow' && !checkUrl) {
+        try {
+          const tok = await instagram.getValidTokenForUser(req.userId);
+          if (tok) {
+            const posts = await instagram.fetchUserPosts(me.instagram_user_id, tok);
+            checkUrl = (posts && posts[0] && posts[0].permalink) || null;
+          }
+        } catch (_) { /* proxy lookup failed -> fall through, fail open */ }
+      }
+      if (checkUrl) {
+        const visible = await instagram.isPostPubliclyVisible(checkUrl);
+        if (visible === false) {
+          return res.status(400).json({
+            error: 'Your Instagram account appears to be private, or this post is unavailable. '
+                 + 'Switch the account to public so others can complete the task.',
+            code: 'ACCOUNT_PRIVATE',
+          });
+        }
+      }
+    }
+
     const appSettings = await settings.getSettings();
-    const margin = appSettings.house_margin ?? 3;
     const rewardMap = {
-      follow:  appSettings.coins_follow,
-      like:    appSettings.coins_like,
-      comment: appSettings.coins_comment,
+      follow:       appSettings.coins_follow,
+      like:         appSettings.coins_like,
+      comment:      appSettings.coins_comment,
+      like_comment: appSettings.coins_like_comment,
+      full:         appSettings.coins_full,
     };
+    // The house margin scales with how verifiable the task is. follow/like cannot be
+    // verified per-user at all (the API exposes no follower or liker list), so some
+    // fraud is unavoidable there and the margin absorbs it. Comment-anchored types are
+    // exactly verified AND auditable, so they carry a thinner margin.
+    const marginMap = {
+      follow:       appSettings.margin_unverified ?? 3,
+      like:         appSettings.margin_unverified ?? 3,
+      comment:      appSettings.margin_verified   ?? 4,
+      like_comment: appSettings.margin_verified   ?? 4,
+      full:         appSettings.margin_verified   ?? 5,
+    };
+    const margin     = marginMap[task_type] ?? (appSettings.house_margin ?? 3);
     const taskReward = rewardMap[task_type];
-    const slotCost   = taskReward + margin;
+    // Per-surface slot cost. Discount comes out of the HOUSE MARGIN only — the earner's
+    // reward is never reduced to fund it, or a cheap campaign would quietly pay workers
+    // less. Floor at reward+1 so the house can never run a campaign at a loss.
+    const rawCost    = taskReward + margin;
+    const discPct    = appSettings.web_slot_discount_pct ?? 0;
+    const slotCost   = (discPct && isWebSurface(req.body.device_id))
+      ? Math.max(taskReward + 1, Math.round(rawCost * (1 - discPct / 100)))
+      : rawCost;
 
     const isOwner = me.role === 'owner';
     const totalCost = isOwner ? 0 : slots * slotCost;
@@ -296,7 +384,9 @@ async function verifyTask(req, res, next) {
       // Without that row there is nothing to check, so reject instead of silently
       // granting honor coins — otherwise a client could skip /start, forge started_at,
       // and farm follow/like rewards with no actual engagement (never audited).
-      if (task.task_type !== 'comment' && !hasStart) {
+      // Combo types (like_comment, full) are verified through their COMMENT, which is
+      // exact and needs no baseline — same as a plain comment task.
+      if (!['comment', 'like_comment', 'full'].includes(task.task_type) && !hasStart) {
         return res.status(409).json({
           error: 'Open the task in Instagram first, then verify.',
           code: 'MUST_START',
@@ -304,7 +394,11 @@ async function verifyTask(req, res, next) {
       }
       try {
         let verified = null;
-        if (task.task_type === 'comment') {
+        // like_comment / full are anchored on the comment: it is the only part that can
+        // be proven, it names the exact user, and it is the only part an audit can later
+        // claw back. The like/follow ride along unverified — but a farmer would have to
+        // leave a real comment from a real account to get paid at all, which is the point.
+        if (['comment', 'like_comment', 'full'].includes(task.task_type)) {
           verified = await instagram.verifyComment(
             task.user_id, task.instagram_media_id,
             task.doer_ig_id, task.doer_username
@@ -362,11 +456,16 @@ async function verifyTask(req, res, next) {
       return res.status(409).json({ error: 'Already completed this task' });
     }
 
+    // Per-surface reward. task.reward is what the campaign owner PAID for; the earner
+    // may receive a different amount if web_reward_bonus_pct is set. The difference is
+    // absorbed by the house margin, so the owner is never charged more than they agreed.
+    const payout = surfaceReward(task.reward, device_id, appSettings);
+
     await dbc.query(
       `INSERT INTO completions (task_id, user_id, instagram_user_id, verify_method, verify_status, coins_awarded)
        VALUES ($1, $2, $3, $4, $5, $6)`,
       [taskId, req.userId, task.doer_ig_id,
-       verifyMethod, verifyMethod === 'api' ? 'verified' : 'pending', task.reward]
+       verifyMethod, verifyMethod === 'api' ? 'verified' : 'pending', payout]
     );
 
     await dbc.query(
@@ -376,10 +475,10 @@ async function verifyTask(req, res, next) {
       [taskId]
     );
 
-    await dbc.query('UPDATE instagram_accounts SET coins = coins + $1 WHERE id = $2', [task.reward, req.userId]);
+    await dbc.query('UPDATE instagram_accounts SET coins = coins + $1 WHERE id = $2', [payout, req.userId]);
     await dbc.query(
       `INSERT INTO transactions (user_id, amount, type, description) VALUES ($1, $2, 'earned', $3)`,
-      [req.userId, task.reward, `tx:task_completed|type:${task.task_type}|method:${verifyMethod}`]
+      [req.userId, payout, `tx:task_completed|type:${task.task_type}|method:${verifyMethod}|surface:${isWebSurface(device_id) ? 'web' : 'app'}`]
     );
 
     await dbc.query('COMMIT');
@@ -393,10 +492,10 @@ async function verifyTask(req, res, next) {
       verified: true,
       method: verifyMethod,
       degraded,
-      coins_earned: task.reward,
+      coins_earned: payout,
       new_balance: bal.rows[0].coins,
       message: verifyMethod === 'api'
-        ? `✅ Verified! +${task.reward} coins`
+        ? `✅ Verified! +${payout} coins`
         : degraded
           ? `⚠️ Verification offline — coins awarded, may be checked later.`
           : `Coins awarded. Task may be spot-checked.`,
@@ -412,13 +511,30 @@ async function verifyTask(req, res, next) {
 async function getPricing(req, res, next) {
   try {
     const appSettings = await settings.getSettings();
-    const margin = appSettings.house_margin ?? 3;
+    const mU = appSettings.margin_unverified ?? appSettings.house_margin ?? 3;
+    const mV = appSettings.margin_verified   ?? 4;
+    // `verified: true` tells the client this task type is EXACTLY verified (the API
+    // names the actor) and can be audited and clawed back. false means count-delta
+    // only — the UI should not promise the buyer more than that.
     res.json({
-      follow:  { reward: appSettings.coins_follow,  slot_cost: appSettings.coins_follow  + margin },
-      like:    { reward: appSettings.coins_like,    slot_cost: appSettings.coins_like    + margin },
-      comment: { reward: appSettings.coins_comment, slot_cost: appSettings.coins_comment + margin },
-      house_margin: margin,
+      like_comment: { reward: appSettings.coins_like_comment, slot_cost: appSettings.coins_like_comment + mV, verified: true,  actions: ['like', 'comment'] },
+      full:         { reward: appSettings.coins_full,         slot_cost: appSettings.coins_full         + mV, verified: true,  actions: ['follow', 'like', 'comment'] },
+      comment:      { reward: appSettings.coins_comment,      slot_cost: appSettings.coins_comment      + mV, verified: true,  actions: ['comment'] },
+      follow:       { reward: appSettings.coins_follow,       slot_cost: appSettings.coins_follow       + mU, verified: false, actions: ['follow'] },
+      like:         { reward: appSettings.coins_like,         slot_cost: appSettings.coins_like         + mU, verified: false, actions: ['like'] },
+      house_margin: mU,
       completion_delay_seconds: appSettings.completion_delay_seconds ?? 30,
+      // Operational messages ride along with pricing so every client already fetching
+      // it gets the banner without a second round trip.
+      maintenance_message: appSettings.maintenance_message || '',
+      announcement: appSettings.announcement_message
+        ? {
+            message: appSettings.announcement_message,
+            link: appSettings.announcement_link || '',
+            platform: appSettings.announcement_platform || 'both',
+          }
+        : null,
+      disabled_task_types: appSettings.disabled_task_types || [],
     });
   } catch (err) { next(err); }
 }

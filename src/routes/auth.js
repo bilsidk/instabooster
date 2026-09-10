@@ -9,6 +9,21 @@ router.get('/instagram/status', instagramStatus);
 // schemes without a user gesture, so serve an auto-redirect page with a manual
 // fallback link instead of a bare redirect.
 router.get('/done', (req, res) => {
+  // Web sign-ins mark their state with a `web_` prefix (see web/app.js generateState).
+  // Those must return to the browser app: com.instagrowth:// dead-ends on desktop and
+  // strands the user on this page. Mobile states never carry the prefix, so the
+  // (hard-won) mobile bounce below is untouched. When WEB_APP_URL is unset this falls
+  // through to the app bounce, which is also fine for the popup flow — there the SPA
+  // polls /auth/instagram/status itself and never needs this page to do anything.
+  const sid = req.query.sid || req.query.session_id;
+  if (sid && String(sid).startsWith('web_') && process.env.WEB_APP_URL) {
+    try {
+      const back = new URL(process.env.WEB_APP_URL);
+      for (const [k, v] of Object.entries(req.query)) back.searchParams.set(k, v);
+      return res.redirect(back.toString());
+    } catch { /* malformed WEB_APP_URL — fall through to the app bounce */ }
+  }
+
   const qs = new URLSearchParams(req.query).toString();
   const appUrl = `com.instagrowth://auth${qs ? '?' + qs : ''}`;
   const attrUrl = appUrl.replace(/&/g, '&amp;'); // safe for HTML attributes (values already URL-encoded)

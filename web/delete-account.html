@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- Play Store / Meta both require a publicly reachable account-deletion page.
+     STILL A PLACEHOLDER: support@subsbooster.com (contact address). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delete Your InstaGrowth Account</title>
+<meta name="description" content="How to delete your InstaGrowth account and what data is removed.">
+<meta name="theme-color" content="#08080F">
+<link rel="icon" type="image/png" href="favicon-192.png">
+<style>
+:root{--bg:#08080F;--bg2:#0F0F1A;--card:#13131A;--border:#23232F;--text:#EDEDF5;--text2:#9C9CB8;--muted:#6A6A85;--primary:#E1306C;--warning:#FFB703}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.7;font-size:16px}
+a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
+header.nav{position:sticky;top:0;z-index:20;background:rgba(8,8,15,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.nav-inner{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:12px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--text)}
+.brand img{width:32px;height:32px}
+.nav-links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+.nav-links a{color:var(--text2);font-size:14px;font-weight:500}
+main{max-width:760px;margin:0 auto;padding:44px 20px 70px}
+h1{font-size:32px;font-weight:800;letter-spacing:-.5px;margin-bottom:10px}
+.updated{color:var(--muted);font-size:14px;margin-bottom:30px}
+h2{font-size:19px;font-weight:700;margin:32px 0 10px}
+p{color:#D2D2E2;margin-bottom:12px}
+ul,ol{margin:0 0 14px 22px;color:#D2D2E2}
+li{margin-bottom:7px}
+.steps{counter-reset:s;list-style:none;margin-left:0}
+.steps li{counter-increment:s;position:relative;padding-left:38px;margin-bottom:14px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:26px;height:26px;border-radius:50%;background:rgba(225,48,108,.15);color:var(--primary);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.box{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:12px;padding:16px 18px;margin:18px 0}
+.box.warn{border-left-color:var(--warning)}
+.box p:last-child{margin-bottom:0}
+footer{border-top:1px solid var(--border);background:var(--bg2)}
+.foot-inner{max-width:760px;margin:0 auto;padding:26px 20px;color:var(--muted);font-size:13px}
+.foot-links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.foot-links a{color:var(--text2);font-size:13.5px}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="./"><img src="favicon-192.png" alt=""> InstaGrowth</a>
+    <nav class="nav-links"><a href="./">Open app</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
+  </div>
+</header>
+
+<main>
+<h1>Delete Your InstaGrowth Account</h1>
+<div class="updated">Last updated: 6 September 2026</div>
+<!-- OPERATOR-BLOCK-START — added 2026-09-09 for Meta business verification.
+     Meta rejected verification because the legal business name was not present
+     on the website. Safe to delete this whole block once verification is granted. -->
+<div class="operator" style="border:1px solid var(--border,#2A2A3A);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:13.5px;line-height:1.6">
+  <strong>Operated by:</strong> VIP Store (BEN OUN BILEL)<br>
+  Cité El Fateh, Bir Ali Ben Khelifa, Sfax 3040, Tunisia<br>
+  Tax ID (Matricule Fiscal): 19420836<br>
+  Contact: <a href="mailto:support@subsbooster.com">support@subsbooster.com</a>
+</div>
+<!-- OPERATOR-BLOCK-END -->
+
+
+<p>You can delete your InstaGrowth account yourself, at any time. Deletion is immediate and cannot be undone.</p>
+
+<h2>How to delete your account</h2>
+<ol class="steps">
+  <li>Open InstaGrowth — in the <a href="./">web app</a> or the mobile app.</li>
+  <li>Go to the <strong>Profile</strong> tab.</li>
+  <li>Tap <strong>Delete account</strong>, at the bottom under "Danger zone".</li>
+  <li>Confirm. Your account is deleted straight away.</li>
+</ol>
+<p>If you can no longer sign in, email <a href="mailto:support@subsbooster.com">support@subsbooster.com</a> from the address associated with your account, including your Instagram username, and we will delete it for you.</p>
+
+<h2>What is deleted</h2>
+<ul>
+  <li>Your account record — Instagram account ID, username, account type and profile picture URL.</li>
+  <li>Your stored Instagram access token. We can no longer read anything from your Instagram account.</li>
+  <li>Your coin balance and your full transaction history.</li>
+  <li>Your campaigns and their remaining slots.</li>
+  <li>Your task history and the device association used for account limits.</li>
+</ul>
+
+<div class="box warn">
+  <p><strong>Your coins are forfeited.</strong> Coins have no monetary value and are not refundable or transferable. Spend them before deleting if you want to use them.</p>
+</div>
+
+<h2>What is retained, and why</h2>
+<div class="box">
+  <p>We keep <strong>one small record</strong> after deletion. It contains your Instagram account ID, whether the account had been banned (and the reason), and whether the one-time signup bonus had already been claimed.</p>
+  <p>Without it, anyone could delete and re-create an account to shed a ban or claim the signup bonus over and over. That record holds no username, no access token, no profile picture and no activity history, and it is never used for anything except this check. It is kept for as long as the service operates.</p>
+  <p>Details are in section 6 of our <a href="privacy.html">Privacy Policy</a>.</p>
+</div>
+
+<h2>Revoking Instagram access separately</h2>
+<p>Deleting your InstaGrowth account already discards your access token. If you would also like to remove the connection from Instagram's side, open Instagram and go to <strong>Settings → Website permissions → Apps and websites</strong>, then remove InstaGrowth.</p>
+<p>Revoking access there stops any further access immediately, but on its own it does not delete data already stored — use the deletion steps above for that.</p>
+
+<h2>Contact</h2>
+<p><a href="mailto:support@subsbooster.com">support@subsbooster.com</a></p>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <div class="foot-links"><a href="./">Open app</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
+    InstaGrowth is not affiliated with, endorsed by, or sponsored by Instagram or Meta. Instagram is a trademark of Meta Platforms, Inc.<br>© 2026 InstaGrowth.
+  </div>
+</footer>
+</body>
+</html>

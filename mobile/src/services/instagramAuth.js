@@ -29,14 +29,28 @@ function buildAuthUrl(state) {
   );
 }
 
+// Exchange a session id from the /auth/done bounce for the JWT. Exported because the
+// Custom Tab is NOT the only way that bounce can come back: if Android shows an
+// "open with" chooser for com.instagrowth://auth, the OS routes the deep link straight
+// to MainActivity, InAppBrowser.openAuth never resolves, and AuthContext's Linking
+// handler is the only thing that sees it.
+export async function exchangeSessionForToken(sessionId) {
+  return _pollForToken(sessionId);
+}
+
 async function _pollForToken(sessionId) {
   const deviceId = await getDeviceId();
+  // `sid`, NOT `session_id`: Namecheap's mod_security 403s any request carrying a
+  // `session_id` query parameter before it reaches Node, so the old name made every
+  // login fail with a non-JSON 403 that surfaced here as "Sign-in failed".
   const url = `${Config.API_URL}/auth/instagram/status` +
-    `?session_id=${encodeURIComponent(sessionId)}` +
+    `?sid=${encodeURIComponent(sessionId)}` +
     (deviceId ? `&device_id=${encodeURIComponent(deviceId)}` : '');
   const resp = await fetch(url);
   const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(data.error || 'Sign-in failed');
+  // Include the status code — a bare "Sign-in failed" hid a 403 from the web server
+  // (not the app) for this entire debugging session.
+  if (!resp.ok) throw new Error(data.error || `Sign-in failed (HTTP ${resp.status})`);
   return data.token || null;
 }
 

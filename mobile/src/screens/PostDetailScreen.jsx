@@ -93,10 +93,15 @@ export default function PostDetailScreen({ route, navigation }) {
     }
   };
 
+  // Combo tasks must spell out EVERY action. Verification is anchored on the comment,
+  // so a user who only likes gets "not detected" and rightly feels cheated — the
+  // instructions have to make the comment obviously mandatory.
   const steps = {
     follow:  t('postDetail.followSteps'),
     like:    t('postDetail.likeSteps'),
     comment: t('postDetail.commentSteps'),
+    like_comment: [t('postDetail.likeSteps'), t('postDetail.commentSteps')].join(String.fromCharCode(10)),
+    full:         [t('postDetail.followSteps'), t('postDetail.likeSteps'), t('postDetail.commentSteps')].join(String.fromCharCode(10)),
   };
 
   const getVerifyLabel = () => {

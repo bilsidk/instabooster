@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive-icon background layer. Matches theme.js `bg` (#0A0A0F) so the
+         launcher icon reads as part of the app rather than a separate brand. -->
+    <color name="ic_launcher_background">#0A0A0F</color>
+</resources>

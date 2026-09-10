@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<!-- PARKED - not deployed. 2026-09-06.
+
+     InstaGrowth does not get its own landing page: insta.subsbooster.com serves the
+     APP at its root. This file is kept because subsbooster.com is planned to become a
+     single hub landing page for all the owner's apps, and this is most of the work for
+     the InstaGrowth panel on it.
+
+     Before reusing: links point at ./ and favicon-*.png, which resolve only from the
+     web/ root - fix the paths for wherever the hub lands. Contact address is still the
+     placeholder support@subsbooster.com. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InstaGrowth — grow your Instagram by helping others grow</title>
+<meta name="description" content="InstaGrowth is an engagement exchange for Instagram creators. Earn coins by completing verified follow, like and comment tasks, then spend them to run your own growth campaigns.">
+<meta name="theme-color" content="#08080F">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="InstaGrowth">
+<meta property="og:title" content="InstaGrowth — grow your Instagram by helping others grow">
+<meta property="og:description" content="Earn coins with verified Instagram tasks, spend them on your own growth campaigns.">
+<meta property="og:image" content="favicon-512.png">
+<link rel="icon" type="image/png" href="favicon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#08080F; --bg2:#0F0F1A; --card:#13131A; --border:#23232F;
+  --text:#EDEDF5; --text2:#9C9CB8; --muted:#6A6A85;
+  --primary:#E1306C; --primaryGlow:rgba(225,48,108,.15);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.65;font-size:16px}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+
+header.nav{position:sticky;top:0;z-index:20;background:rgba(8,8,15,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.nav-inner{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:12px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--text)}
+.brand img{width:32px;height:32px}
+.nav-links{display:flex;gap:18px;flex-wrap:wrap;margin-left:auto}
+.nav-links a{color:var(--text2);font-size:14px;font-weight:500}
+.nav-links a:hover{color:var(--text);text-decoration:none}
+
+main{max-width:960px;margin:0 auto;padding:0 20px}
+.hero{text-align:center;padding:70px 0 50px}
+.badge{display:inline-block;background:var(--primaryGlow);color:var(--primary);border:1px solid var(--primary);border-radius:999px;padding:6px 16px;font-size:12.5px;font-weight:700;margin-bottom:22px}
+.hero h1{font-size:52px;font-weight:800;letter-spacing:-1.5px;line-height:1.05;margin-bottom:18px}
+.hero h1 .grad{background:linear-gradient(90deg,#833AB4,#E1306C,#F77737);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--text2);font-size:18px;max-width:620px;margin:0 auto 30px;line-height:1.6}
+.cta{display:inline-flex;align-items:center;gap:10px;background:var(--primary);color:#fff;font-weight:700;border-radius:12px;padding:14px 28px;font-size:16px}
+.cta:hover{text-decoration:none;opacity:.92}
+.cta.ghost{background:transparent;border:1px solid var(--border);color:var(--text);margin-left:10px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:20px 0 40px}
+.feature{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px}
+.feature .ic{font-size:28px;margin-bottom:12px}
+.feature h3{font-size:17px;font-weight:700;margin-bottom:8px}
+.feature p{color:var(--text2);font-size:14px;line-height:1.55}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:0 0 50px}
+.step{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;position:relative}
+.step .n{width:28px;height:28px;border-radius:50%;background:var(--primaryGlow);color:var(--primary);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.step h3{font-size:16px;margin-bottom:6px}
+.step p{color:var(--text2);font-size:14px;line-height:1.55}
+
+.callout{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:12px;padding:20px 22px;margin:0 0 24px}
+.callout h2{font-size:19px;margin-bottom:8px}
+.callout p{color:#D8D8E8;font-size:14.5px}
+.callout + .callout{margin-bottom:60px}
+
+footer{border-top:1px solid var(--border);background:var(--bg2)}
+.foot-inner{max-width:960px;margin:0 auto;padding:30px 20px;display:flex;flex-direction:column;gap:14px}
+.foot-brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.foot-brand img{width:26px;height:26px}
+.foot-links{display:flex;gap:16px;flex-wrap:wrap}
+.foot-links a{color:var(--text2);font-size:13.5px}
+.copy{color:var(--muted);font-size:13px}
+@media(max-width:600px){.hero h1{font-size:38px}.hero{padding:48px 0 36px}.cta.ghost{margin-left:0;margin-top:10px}}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="./"><img src="favicon-192.png" alt=""> InstaGrowth</a>
+    <nav class="nav-links">
+      <a href="https://insta.subsbooster.com/app/">Open app</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="badge">For Instagram creators</div>
+    <h1><span class="grad">InstaGrowth</span></h1>
+    <p>An engagement exchange for Instagram creators. Earn coins by completing real, verified tasks for other creators — then spend those coins to grow your own account.</p>
+    <a class="cta" href="https://insta.subsbooster.com/app/">Open InstaGrowth →</a>
+    <a class="cta ghost" href="#how">How it works</a>
+  </section>
+
+  <section class="steps" id="how">
+    <div class="step"><div class="n">1</div><h3>Sign in with Instagram</h3><p>Instagram Business Login. We never see or store your password, and you can revoke access at any time.</p></div>
+    <div class="step"><div class="n">2</div><h3>Complete tasks</h3><p>Follow, like or comment for other creators. Each action is checked before any coins are paid.</p></div>
+    <div class="step"><div class="n">3</div><h3>Spend on your growth</h3><p>Turn your coins into a campaign and other creators engage with your account.</p></div>
+  </section>
+
+  <section class="grid" id="features">
+    <div class="feature"><div class="ic">✅</div><h3>Verified, not honor-based</h3><p>Follows, likes and comments are checked against the Instagram API before coins are awarded — not taken on trust.</p></div>
+    <div class="feature"><div class="ic">🪙</div><h3>Earn, then spend</h3><p>Coins come from completing tasks. There is no purchase flow — you cannot buy coins.</p></div>
+    <div class="feature"><div class="ic">🛡️</div><h3>Anti-farming built in</h3><p>Rate limits, device limits, trust scoring and audits. Fake engagement gets reclaimed and repeat offenders are banned.</p></div>
+    <div class="feature"><div class="ic">📈</div><h3>Campaigns you control</h3><p>Pause, resume or cancel any campaign. Cancelling refunds the coins still locked in unfilled slots.</p></div>
+  </section>
+
+  <div class="callout">
+    <h2>What InstaGrowth is</h2>
+    <p>InstaGrowth is a reciprocal engagement platform: real people complete real actions for each other, and coins are the accounting for that exchange. Engagement is <strong>incentivized by design</strong> — that is the product. It is not an analytics tool, and it does not deliver bot or purchased engagement.</p>
+  </div>
+
+  <div class="callout">
+    <h2>Requirements</h2>
+    <p>An Instagram <strong>Business or Creator</strong> account is required — the Instagram API that powers verification is not available for personal accounts. Comment verification additionally requires granting the comments permission at sign-in.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <div class="foot-brand"><img src="favicon-192.png" alt=""> InstaGrowth</div>
+    <div class="foot-links">
+      <a href="https://insta.subsbooster.com/app/">Open app</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="delete-account.html">Delete account</a>
+    </div>
+    <div class="copy">InstaGrowth is not affiliated with, endorsed by, or sponsored by Instagram or Meta. Instagram is a trademark of Meta Platforms, Inc.<br>© 2026 InstaGrowth. All rights reserved.</div>
+  </div>
+</footer>
+</body>
+</html>
