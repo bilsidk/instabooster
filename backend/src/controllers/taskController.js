@@ -25,6 +25,23 @@ function surfaceReward(base, deviceId, appSettings) {
   return Math.max(1, Math.round(base * (1 + pct / 100)));
 }
 
+/**
+ * The permanent "already earned" key for a task's TARGET.
+ *
+ * UNIQUE(task_id,user_id) only stops the same TASK twice. Two campaigns on the
+ * same media are ordinary — one already exists in production — so without this a
+ * user is paid twice for one comment. Comment-anchored types all key on the
+ * media, because the comment is the part that gets verified.
+ *
+ * MUST stay identical to the expression in the feed query and in migration 007,
+ * or a key written here will not match the one checked there.
+ */
+function earnedTargetKey(task) {
+  if (task.task_type === 'follow') return 'follow:' + task.user_id;
+  if (task.task_type === 'like') return 'like:' + (task.instagram_media_id || '');
+  return 'comment:' + (task.instagram_media_id || '');
+}
+
 async function getAvailableTasks(req, res, next) {
   try {
     const { type } = req.query;
@@ -47,7 +64,18 @@ async function getAvailableTasks(req, res, next) {
        JOIN instagram_accounts ia ON ia.id = t.account_id
        LEFT JOIN completions co ON co.task_id = t.id AND co.user_id = $1
        WHERE t.status = 'active' AND t.remaining_slots > 0 AND t.user_id != $1
-         AND co.id IS NULL ${typeFilter}
+         AND co.id IS NULL
+         -- Per-TARGET show-once. The completions join above only hides the same
+         -- TASK; this hides the same target reached through a different campaign.
+         AND NOT EXISTS (
+           SELECT 1 FROM earned_targets et
+            WHERE et.user_id = $1
+              AND et.target_key = CASE
+                    WHEN t.task_type = 'follow' THEN 'follow:' || t.user_id::text
+                    WHEN t.task_type = 'like'   THEN 'like:'   || COALESCE(t.instagram_media_id,'')
+                    ELSE 'comment:' || COALESCE(t.instagram_media_id,'')
+                  END
+         ) ${typeFilter}
        ORDER BY tier ASC, progress_ratio ASC, t.created_at DESC LIMIT 80`,
       params
     );
@@ -379,19 +407,60 @@ async function verifyTask(req, res, next) {
     const degraded = mode.mode === 'degraded';
     let verifyMethod = 'honor';
 
-    if (!degraded) {
+    // ── MUST_START — applies to EVERY verification path ──────────────────────
+    // Deliberately ABOVE the receipt handling. When this lived inside the API
+    // branch, a forged `receipt.ok = true` skipped it entirely and a cracked
+    // client could claim without ever calling /start — re-opening the exact
+    // zero-engagement farm closed by SEC-13-1 on 2026-06-13.
+    //
+    // Comment-anchored types are exempt for the original reason: a comment is
+    // verified by its own content and needs no baseline.
+    if (!degraded
+        && !['comment', 'like_comment', 'full'].includes(task.task_type)
+        && !hasStart) {
+      return res.status(409).json({
+        error: 'Open the task in Instagram first, then verify.',
+        code: 'MUST_START',
+      });
+    }
+
+    // ── WebView receipt ──────────────────────────────────────────────────────
+    // The app hosts a WebView showing real Instagram and watches the request the
+    // page fires when the user taps Follow/Like/Comment. This exists because the
+    // Graph API path is CLOSED: verifying a follow is impossible at any access
+    // level (no follower-list endpoint, no relationship check), and comment
+    // verification needs App Review, which this Meta account cannot reach — it is
+    // barred from creating a business portfolio.
+    //
+    // The receipt originates on the USER'S DEVICE, so a modified APK can forge it,
+    // and this app ships outside Play so Play Integrity cannot detect that. It is
+    // a claim with better provenance than nothing, never proof. Recorded as
+    // 'webview' so analytics can separate it from 'api' and 'honor'.
+    const receipt = req.body && req.body.receipt;
+    if (receipt && typeof receipt === 'object') {
+      if (receipt.ok === false) {
+        // The ONE confident rejection: the app watched, and Instagram refused.
+        // parseMessage already excludes 429 and 5xx, which are inconclusive.
+        return res.status(400).json({
+          verified: false,
+          error: 'Action not detected. Complete the task in Instagram then try again.',
+          code: 'NOT_DETECTED',
+        });
+      }
+      if (receipt.ok === true) verifyMethod = 'webview';
+    }
+
+    // The API path still runs when it CAN: any account with a tester role on the
+    // Meta app still gets exact comment verification, which is strictly better
+    // than a receipt. Kept rather than deleted so that quality is not thrown away
+    // for the users who can still have it.
+    if (!degraded && verifyMethod !== 'webview') {
       // Follow/like can only be verified against a baseline recorded by POST /start.
       // Without that row there is nothing to check, so reject instead of silently
       // granting honor coins — otherwise a client could skip /start, forge started_at,
       // and farm follow/like rewards with no actual engagement (never audited).
       // Combo types (like_comment, full) are verified through their COMMENT, which is
       // exact and needs no baseline — same as a plain comment task.
-      if (!['comment', 'like_comment', 'full'].includes(task.task_type) && !hasStart) {
-        return res.status(409).json({
-          error: 'Open the task in Instagram first, then verify.',
-          code: 'MUST_START',
-        });
-      }
       try {
         let verified = null;
         // like_comment / full are anchored on the comment: it is the only part that can
@@ -467,6 +536,23 @@ async function verifyTask(req, res, next) {
       [taskId, req.userId, task.doer_ig_id,
        verifyMethod, verifyMethod === 'api' ? 'verified' : 'pending', payout]
     );
+
+    // Authoritative per-target guard, in the SAME transaction as the payout. If
+    // the key already exists this inserts nothing, and the whole claim is rolled
+    // back — so a second campaign on the same media cannot pay a second time,
+    // even under a perfectly timed race.
+    const etIns = await dbc.query(
+      `INSERT INTO earned_targets (user_id, target_key, task_id)
+       VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING target_key`,
+      [req.userId, earnedTargetKey(task), taskId]
+    );
+    if (!etIns.rows.length) {
+      await dbc.query('ROLLBACK');
+      return res.status(409).json({
+        error: 'You have already earned coins for this account or post.',
+        code: 'ALREADY_EARNED',
+      });
+    }
 
     await dbc.query(
       `UPDATE tasks SET remaining_slots = remaining_slots - 1,
