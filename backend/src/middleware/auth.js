@@ -6,7 +6,12 @@ function authenticate(req, res, next) {
     return res.status(401).json({ error: 'Authorization header required' });
 
   try {
-    const payload = jwt.verify(header.slice(7), process.env.JWT_SECRET);
+    const payload = jwt.verify(header.slice(7), process.env.JWT_SECRET, {
+      // Pin the algorithm. Without it a token signed with a different alg — or
+      // "alg":"none" — can be accepted (alg-confusion). The library's defaults are
+      // sane, but auth must never rest on a default. Matches TikBooster.
+      algorithms: ['HS256'],
+    });
     req.userId = payload.userId;
     next();
   } catch {
