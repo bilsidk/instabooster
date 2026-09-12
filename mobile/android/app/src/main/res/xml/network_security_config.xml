@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTTPS-only in release.
+
+  The JWT is a 30-day bearer token: anyone who reads one owns that account until
+  it expires. Over cleartext HTTP it is readable by everyone on the same Wi-Fi,
+  which for this app's users means every cafe and campus network. The Metro dev
+  server is plain HTTP, so cleartext stays allowed for localhost only (see
+  network_security_config_debug.xml, which applies to debug builds only).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

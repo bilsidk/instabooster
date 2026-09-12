@@ -14,13 +14,13 @@ import {
   View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, BackHandler,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, CommonActions } from '@react-navigation/native';
 import { useI18n } from '../context/I18nContext';
 import { colors } from '../theme';
 import { buildInjectedJS, parseMessage, buildReceipt } from '../services/webviewReceipt';
 
 export default function ActionWebViewScreen({ route, navigation }) {
-  const { url, taskType, onResult } = route.params;
+  const { url, taskType } = route.params;
   const { t } = useI18n();
 
   const [loading, setLoading] = useState(true);
@@ -41,8 +41,17 @@ export default function ActionWebViewScreen({ route, navigation }) {
   const deliver = useCallback(() => {
     if (deliveredRef.current) return;
     deliveredRef.current = true;
-    if (onResult) onResult(buildReceipt(observedRef.current));
-  }, [onResult]);
+    // Write onto the PREVIOUS screen's params. A callback in params is
+    // non-serializable and React Navigation warns about it; this keeps the
+    // navigation state plain data.
+    const parent = navigation.getState()?.routes?.slice(-2)?.[0];
+    if (parent) {
+      navigation.dispatch({
+        ...CommonActions.setParams({ receipt: buildReceipt(observedRef.current) }),
+        source: parent.key,
+      });
+    }
+  }, [navigation]);
 
   useFocusEffect(
     useCallback(() => {
@@ -55,7 +64,32 @@ export default function ActionWebViewScreen({ route, navigation }) {
     }, [deliver, navigation])
   );
 
+  /**
+   * Keep navigation inside the WebView.
+   *
+   * Instagram's web page actively tries to hand the user to the native app via
+   * `intent://applink.instagram.com/...` (seen on device: "Can't open url:
+   * intent://applink.instagram.com/benaoun.bilel?..."). If that succeeds the user
+   * leaves for the Instagram app, the injected script is gone, and the action
+   * becomes unobservable — exactly the honour path this screen exists to replace.
+   *
+   * RN's WebView happened to refuse the intent scheme on this device, but that is
+   * luck, not a guarantee. Block it explicitly, and block every non-http scheme
+   * for the same reason.
+   */
+  const onShouldStartLoadWithRequest = (req) => {
+    const u = String(req.url || '');
+    if (!/^https?:/i.test(u)) return false;              // intent://, fb://, market://
+    if (/applink\.instagram\.com/i.test(u)) return false; // the app-handoff bounce
+    return true;
+  };
+
   const handleMessage = (event) => {
+    // Logged unconditionally, BEFORE parsing. The endpoint regexes have never run
+    // against a real Instagram page, and this is the only way to see what actually
+    // fires when a pattern does NOT match. Remove once the patterns are proven.
+    if (__DEV__) console.log('[WV-RAW]', event.nativeEvent.data);
+
     const obs = parseMessage(event.nativeEvent.data);
     if (!obs) return; // inconclusive — keep watching, never downgrade a good one
 
@@ -64,6 +98,7 @@ export default function ActionWebViewScreen({ route, navigation }) {
     // the action failed.
     if (observedRef.current && observedRef.current.ok && !obs.ok) return;
 
+    if (__DEV__) console.log('[WV-MATCH]', obs.ok ? 'OK' : 'REFUSED', obs.status, obs.url);
     observedRef.current = obs;
     setObserved(obs);
   };
@@ -79,6 +114,7 @@ export default function ActionWebViewScreen({ route, navigation }) {
         source={{ uri: url }}
         injectedJavaScript={injected}
         onMessage={handleMessage}
+        onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
         onLoadEnd={() => setLoading(false)}
         // Instagram serves a different (and far more automatable) page to desktop
         // user agents; the mobile web app is what a phone should get.

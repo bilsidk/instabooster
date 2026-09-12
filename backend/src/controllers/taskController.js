@@ -6,6 +6,25 @@ const instagram = require('../services/instagramService');
 const logger = require('../utils/logger');
 
 /**
+ * Shapes a genuine WebView receipt can have.
+ *
+ * Mirrors SIGNALS in mobile/src/services/webviewReceipt.js. Kept deliberately
+ * loose: a false negative here costs an honest user a retry (they fall through to
+ * the normal path, they do not lose coins), while the point is only to make the
+ * cheapest forgery — posting a bare {ok:true} — stop working.
+ *
+ * If Instagram changes an endpoint, receipts stop validating and everyone quietly
+ * falls back. Watch for that rather than assuming this is maintenance-free.
+ */
+const RECEIPT_ENDPOINT_RE =
+  /(friendships\/\d+\/follow|friendships\/create\/\d+|likes\/\d+\/like|media\/\d+\/like|comments\/\d+\/add|media\/\d+\/comment)/i;
+
+// A receipt must belong to the session it is submitted with. Older than this and
+// it is a replay of a real observation, which is the forgery worth blocking.
+const RECEIPT_MAX_AGE_MS = 30 * 60 * 1000;
+const RECEIPT_SKEW_MS = 5 * 60 * 1000;
+
+/**
  * Which surface is this request from? The web SPA generates device ids prefixed
  * `web_` (see web/app.js getDeviceId), mobile uses `dev_`.
  *
@@ -438,6 +457,38 @@ async function verifyTask(req, res, next) {
     // 'webview' so analytics can separate it from 'api' and 'honor'.
     const receipt = req.body && req.body.receipt;
     if (receipt && typeof receipt === 'object') {
+      // Validate the receipt's CONTENTS, not just its ok flag. A forged
+      // `{ok:true}` used to be accepted with any endpoint at all, so the cheapest
+      // possible forgery — a one-line patch posting a bare true — was also the
+      // most effective one. Requiring a plausible endpoint does not stop a
+      // determined attacker (they can copy a real URL), but it does mean the
+      // forgery has to be deliberate and specific rather than trivial, and every
+      // rejection here is a high-confidence abuse signal worth recording.
+      const endpointOk = typeof receipt.endpoint === 'string'
+        && RECEIPT_ENDPOINT_RE.test(receipt.endpoint);
+      const statusOk = Number.isInteger(receipt.status)
+        && receipt.status >= 200 && receipt.status < 300;
+      const freshOk = (() => {
+        const t = Date.parse(receipt.observed_at);
+        if (Number.isNaN(t)) return false;
+        const age = Date.now() - t;
+        // A receipt older than the session it belongs to is a replay. Allowing a
+        // little clock skew either way; rejecting future timestamps outright.
+        return age >= -RECEIPT_SKEW_MS && age <= RECEIPT_MAX_AGE_MS;
+      })();
+
+      if (receipt.ok === true && !(endpointOk && statusOk && freshOk)) {
+        logger.warn('Malformed webview receipt rejected', {
+          userId, taskId: task.id,
+          endpointOk, statusOk, freshOk,
+          endpoint: typeof receipt.endpoint === 'string' ? receipt.endpoint.slice(0, 120) : null,
+        });
+        // Fall through to the normal verification paths rather than rejecting:
+        // a legitimate client whose receipt shape drifts after an Instagram change
+        // must not lose coins. The receipt is simply not honoured.
+        receipt.ok = undefined;
+      }
+
       if (receipt.ok === false) {
         // The ONE confident rejection: the app watched, and Instagram refused.
         // parseMessage already excludes 429 and 5xx, which are inconclusive.

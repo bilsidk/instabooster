@@ -58,7 +58,7 @@ react {
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -102,17 +102,39 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Credentials come from the USER-level ~/.gradle/gradle.properties, never
+        // from this file. A keystore password in the repo is published the moment
+        // anyone clones it, and git history is permanent.
+        //
+        // The guard matters: without it, a machine missing those properties
+        // silently falls back to debug signing and produces an artifact Play
+        // rejects -- or worse, one signed with a key everyone on earth has.
+        release {
+            if (project.hasProperty('INSTAGROWTH_UPLOAD_STORE_FILE')) {
+                storeFile file(INSTAGROWTH_UPLOAD_STORE_FILE)
+                storePassword INSTAGROWTH_UPLOAD_STORE_PASSWORD
+                keyAlias INSTAGROWTH_UPLOAD_KEY_ALIAS
+                keyPassword INSTAGROWTH_UPLOAD_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Written as an if, NOT a multi-line ternary. Groovy parses
+            //   signingConfig cond
+            //     ? a : b
+            // as the method call signingConfig(cond) and silently discards the
+            // rest, which produced a completely UNSIGNED release APK that still
+            // reported BUILD SUCCESSFUL. Caught only by inspecting the artifact.
+            if (project.hasProperty('INSTAGROWTH_UPLOAD_STORE_FILE')) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            shrinkResources enableProguardInReleaseBuilds
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 }

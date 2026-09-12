@@ -27,6 +27,13 @@ export default function PostDetailScreen({ route, navigation }) {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, []);
 
+  // ActionWebViewScreen writes the observation back onto THIS screen's params.
+  useEffect(() => {
+    if (route.params?.receipt !== undefined) {
+      receiptRef.current = route.params.receipt;
+    }
+  }, [route.params?.receipt]);
+
   const startCountdown = (seconds) => {
     setStatus('countdown');
     setCountdown(seconds);
@@ -48,10 +55,14 @@ export default function PostDetailScreen({ route, navigation }) {
     // In-app WebView, not Linking.openURL. Leaving the app to the Instagram client
     // makes the action unobservable — that route is honour-only. Here the injected
     // script sees the request Instagram itself fires and reports URL + status.
+    // The receipt comes back via setParams, NOT a callback in params: React
+    // Navigation warns that functions in params are non-serializable and break
+    // state persistence ("Non-serializable values were found in the navigation
+    // state ... params.onResult (Function)" — seen on device).
     navigation.navigate('ActionWebView', {
       url,
       taskType: task.task_type,
-      onResult: (receipt) => { receiptRef.current = receipt; },
+      returnTo: 'PostDetail',
     });
 
     if (status === 'idle') {
@@ -82,7 +93,9 @@ export default function PostDetailScreen({ route, navigation }) {
     setStatus('verifying');
     setErrorMsg('');
     try {
+      if (__DEV__) console.log('[WV-RECEIPT]', JSON.stringify(receiptRef.current));
       const res = await api.verifyTask(task.id, startedAtRef.current, receiptRef.current);
+      if (__DEV__) console.log('[WV-VERIFY]', JSON.stringify({ method: res.method, verified: res.verified, degraded: res.degraded }));
       if (res.verified) {
         setStatus('done');
         await refreshUser().catch(() => {});

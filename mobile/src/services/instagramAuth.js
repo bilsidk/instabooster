@@ -38,6 +38,23 @@ export async function exchangeSessionForToken(sessionId) {
   return _pollForToken(sessionId);
 }
 
+/**
+ * Poll until the server has the token, or we give up.
+ *
+ * Despite the name this used to fire exactly ONCE. The server answers
+ * `200 {ready:false}` while the OAuth callback is still in flight, and a single
+ * fetch turned that into `null` — which the app reads as "not signed in", so it
+ * asks the user to connect their account again immediately after a successful
+ * login. Observed on device: `[Auth] token: 'missing'` right after a good
+ * deep-link return.
+ *
+ * The race is real and ordinary: the browser redirects the user back BEFORE the
+ * server has finished exchanging the code. `ready:false` means "not yet", never
+ * "no" — only an explicit error is a no.
+ */
+const POLL_ATTEMPTS = 20;
+const POLL_INTERVAL_MS = 750;
+
 async function _pollForToken(sessionId) {
   const deviceId = await getDeviceId();
   // `sid`, NOT `session_id`: Namecheap's mod_security 403s any request carrying a
@@ -46,12 +63,33 @@ async function _pollForToken(sessionId) {
   const url = `${Config.API_URL}/auth/instagram/status` +
     `?sid=${encodeURIComponent(sessionId)}` +
     (deviceId ? `&device_id=${encodeURIComponent(deviceId)}` : '');
-  const resp = await fetch(url);
-  const data = await resp.json().catch(() => ({}));
-  // Include the status code — a bare "Sign-in failed" hid a 403 from the web server
-  // (not the app) for this entire debugging session.
-  if (!resp.ok) throw new Error(data.error || `Sign-in failed (HTTP ${resp.status})`);
-  return data.token || null;
+
+  for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
+    let resp, data;
+    try {
+      resp = await fetch(url);
+      data = await resp.json().catch(() => ({}));
+    } catch (e) {
+      // A transport blip mid-login should not end the login. Keep trying until
+      // the attempts run out, then report it.
+      if (attempt === POLL_ATTEMPTS - 1) throw e;
+      await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
+      continue;
+    }
+
+    // Include the status code — a bare "Sign-in failed" hid a 403 from the web
+    // server (not the app) for an entire debugging session.
+    if (!resp.ok) throw new Error(data.error || `Sign-in failed (HTTP ${resp.status})`);
+
+    if (data.token) return data.token;
+
+    // `ready:true` with no token is the server having consumed the session
+    // without issuing one — a real failure, not a "not yet". Do not keep polling.
+    if (data.ready) throw new Error(data.error || 'Sign-in failed');
+
+    await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
+  }
+  throw new Error('Sign-in timed out. Please try again.');
 }
 
 export async function initiateInstagramAuth() {

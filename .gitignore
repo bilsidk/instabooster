@@ -12,6 +12,12 @@
 *.key
 *.keystore
 !debug.keystore
+# Keystore passwords. The real ones live in D:/safe zone/keystores and in the
+# user-level ~/.gradle/gradle.properties, never here — but a stray copy in the
+# repo would be permanent once committed, so make it unignorable-by-accident.
+*.pass
+*.jks
+keystore.properties
 google-services.json
 GoogleService-Info.plist
 
