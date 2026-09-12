@@ -149,6 +149,46 @@ CREATE INDEX IF NOT EXISTS idx_task_starts_user ON task_starts(user_id);
 -- verifyTask counts api completions since a timestamp on the hot path
 CREATE INDEX IF NOT EXISTS idx_completions_task_verified ON completions(task_id, verified_at);
 
+-- ─── Per-target show-once (2026-09-11, extended 2026-09-12) ────────────────
+-- UNIQUE(task_id,user_id) on completions only stops the same TASK twice. Two
+-- campaigns on the same media are ordinary, so without this a user is paid twice
+-- for one action. This table was created by hand in production; defining it here
+-- means a fresh deploy gets it too.
+CREATE TABLE IF NOT EXISTS earned_targets (
+  user_id    BIGINT NOT NULL,
+  target_key TEXT   NOT NULL,
+  task_id    BIGINT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, target_key)
+);
+CREATE INDEX IF NOT EXISTS idx_earned_targets_user ON earned_targets(user_id);
+
+-- Combos claim EVERY action they contain. Mapping like_comment/full to a single
+-- comment key left the LIKE inside them unclaimed, so a user could take the
+-- standalone like task AND the combo on the same media and be paid twice for one
+-- like. Real, not theoretical: user 1 held completions for both a comment task
+-- and a like_comment task on media 18132977557632239. The incentive pointed the
+-- wrong way too: like_comment pays 14 against the standalone like's 3.
+--
+-- Backfills the keys those completions should have claimed. Idempotent.
+INSERT INTO earned_targets (user_id, target_key, task_id)
+SELECT c.user_id, 'like:' || COALESCE(t.instagram_media_id, ''), c.task_id
+  FROM completions c JOIN tasks t ON t.id = c.task_id
+ WHERE t.task_type IN ('like_comment', 'full')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO earned_targets (user_id, target_key, task_id)
+SELECT c.user_id, 'comment:' || COALESCE(t.instagram_media_id, ''), c.task_id
+  FROM completions c JOIN tasks t ON t.id = c.task_id
+ WHERE t.task_type IN ('like_comment', 'full')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO earned_targets (user_id, target_key, task_id)
+SELECT c.user_id, 'follow:' || t.user_id::text, c.task_id
+  FROM completions c JOIN tasks t ON t.id = c.task_id
+ WHERE t.task_type = 'full'
+ON CONFLICT DO NOTHING;
+
 -- ─── Email/password auth (2026-09-12) ───────────────────────────────────────
 -- Instagram OAuth only ever worked for TESTERS: both requested scopes sit at
 -- Standard access, and Advanced Access needs a business portfolio this Meta

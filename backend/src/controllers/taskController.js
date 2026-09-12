@@ -52,13 +52,36 @@ function surfaceReward(base, deviceId, appSettings) {
  * user is paid twice for one comment. Comment-anchored types all key on the
  * media, because the comment is the part that gets verified.
  *
- * MUST stay identical to the expression in the feed query and in migration 007,
- * or a key written here will not match the one checked there.
+ * MUST stay in step with the expression in the feed query and the backfill in
+ * migration 008, or a key written here will not match the one checked there.
  */
-function earnedTargetKey(task) {
-  if (task.task_type === 'follow') return 'follow:' + task.user_id;
-  if (task.task_type === 'like') return 'like:' + (task.instagram_media_id || '');
-  return 'comment:' + (task.instagram_media_id || '');
+function earnedTargetKeys(task) {
+  const media = task.instagram_media_id || '';
+  const follow = 'follow:' + task.user_id;
+  const like = 'like:' + media;
+  const comment = 'comment:' + media;
+
+  switch (task.task_type) {
+    case 'follow':       return [follow];
+    case 'like':         return [like];
+    case 'comment':      return [comment];
+    // COMBOS CLAIM EVERY ACTION THEY CONTAIN.
+    //
+    // This was the bug. Returning only the comment key meant the LIKE inside a
+    // combo was invisible to the guard, so a user could take the standalone like
+    // task and then like_comment on the same media and be paid twice for one
+    // like. Found in production: user 1 holds completions for both `comment` (6)
+    // and `like_comment` (14) on media 18132977557632239.
+    //
+    // The economics made it the preferred farm, not a marginal one: like_comment
+    // pays 14 against the standalone like's 3.
+    case 'like_comment': return [like, comment];
+    case 'full':         return [follow, like, comment];
+    // Unknown type: fall back to the comment key rather than returning nothing.
+    // An empty array would claim NOTHING and silently disable the guard entirely
+    // for that task, which is the worst possible failure here.
+    default:             return [comment];
+  }
 }
 
 async function getAvailableTasks(req, res, next) {
@@ -86,14 +109,25 @@ async function getAvailableTasks(req, res, next) {
          AND co.id IS NULL
          -- Per-TARGET show-once. The completions join above only hides the same
          -- TASK; this hides the same target reached through a different campaign.
+         --
+         -- A combo claims EVERY action it contains, so the task is hidden when any
+         -- one of its keys is already earned — otherwise the feed offers a task
+         -- the payout would then refuse, which reads to the user as a broken app.
+         -- Must stay in step with earnedTargetKeys().
          AND NOT EXISTS (
            SELECT 1 FROM earned_targets et
             WHERE et.user_id = $1
-              AND et.target_key = CASE
-                    WHEN t.task_type = 'follow' THEN 'follow:' || t.user_id::text
-                    WHEN t.task_type = 'like'   THEN 'like:'   || COALESCE(t.instagram_media_id,'')
-                    ELSE 'comment:' || COALESCE(t.instagram_media_id,'')
-                  END
+              AND et.target_key = ANY (CASE t.task_type
+                    WHEN 'follow'       THEN ARRAY['follow:' || t.user_id::text]
+                    WHEN 'like'         THEN ARRAY['like:'   || COALESCE(t.instagram_media_id,'')]
+                    WHEN 'comment'      THEN ARRAY['comment:'|| COALESCE(t.instagram_media_id,'')]
+                    WHEN 'like_comment' THEN ARRAY['like:'   || COALESCE(t.instagram_media_id,''),
+                                                   'comment:'|| COALESCE(t.instagram_media_id,'')]
+                    WHEN 'full'         THEN ARRAY['follow:' || t.user_id::text,
+                                                   'like:'   || COALESCE(t.instagram_media_id,''),
+                                                   'comment:'|| COALESCE(t.instagram_media_id,'')]
+                    ELSE ARRAY['comment:' || COALESCE(t.instagram_media_id,'')]
+                  END)
          ) ${typeFilter}
        ORDER BY tier ASC, progress_ratio ASC, t.created_at DESC LIMIT 80`,
       params
@@ -592,12 +626,18 @@ async function verifyTask(req, res, next) {
     // the key already exists this inserts nothing, and the whole claim is rolled
     // back — so a second campaign on the same media cannot pay a second time,
     // even under a perfectly timed race.
+    // A combo claims several keys. ALL of them must be new: if the user already
+    // earned any single action this task contains, the whole claim is refused.
+    // unnest + ON CONFLICT DO NOTHING inserts them in one statement, so the
+    // count check below is exact even under a concurrent claim.
+    const keys = earnedTargetKeys(task);
     const etIns = await dbc.query(
       `INSERT INTO earned_targets (user_id, target_key, task_id)
-       VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING target_key`,
-      [req.userId, earnedTargetKey(task), taskId]
+       SELECT $1, k, $3 FROM unnest($2::text[]) AS k
+       ON CONFLICT DO NOTHING RETURNING target_key`,
+      [req.userId, keys, taskId]
     );
-    if (!etIns.rows.length) {
+    if (etIns.rows.length !== keys.length) {
       await dbc.query('ROLLBACK');
       return res.status(409).json({
         error: 'You have already earned coins for this account or post.',
