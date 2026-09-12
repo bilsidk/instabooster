@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const pool = require('../db/pool');
 const referral = require('../services/referralService');
 const instagram = require('../services/instagramService');
+const deviceAuth = require('../services/deviceAuthService');
 const cfg = require('../config');
 
 const BASE_URL = () => process.env.PUBLIC_BASE_URL || 'https://insta-production-91be.up.railway.app';
@@ -13,7 +14,11 @@ setInterval(() => {
   for (const [k, v] of _sessions) { if (v.at < cutoff) _sessions.delete(k); }
 }, 60 * 1000);
 
-async function _upsertAccount(userInfo, accessToken, expiresIn, deviceId, referralCode) {
+async function _upsertAccount(userInfo, accessToken, expiresIn, deviceId, referralCode, opts = {}) {
+  // grantBonus defaults TRUE so the OAuth path is completely unchanged. The device
+  // path passes false until Play Integrity exists, because a device id costs
+  // nothing to regenerate and an unconditional bonus there is an infinite faucet.
+  const grantBonus = opts.grantBonus !== false;
   const expiry = new Date(Date.now() + (expiresIn || 5184000) * 1000);
 
   // Check history: block banned re-signups, skip bonus for returning users
@@ -31,7 +36,7 @@ async function _upsertAccount(userInfo, accessToken, expiresIn, deviceId, referr
   }
 
   const alreadyGotBonus = history?.bonus_granted || false;
-  const startingCoins = alreadyGotBonus ? 0 : 50;
+  const startingCoins = (alreadyGotBonus || !grantBonus) ? 0 : 50;
 
   const r = await pool.query(
     `INSERT INTO instagram_accounts
@@ -51,7 +56,7 @@ async function _upsertAccount(userInfo, accessToken, expiresIn, deviceId, referr
 
   const { id, is_new } = r.rows[0];
 
-  if (is_new && !alreadyGotBonus) {
+  if (is_new && !alreadyGotBonus && grantBonus) {
     await pool.query(
       `INSERT INTO transactions (user_id, amount, type, description) VALUES ($1, 50, 'bonus', 'tx:welcome_bonus')`,
       [id]
@@ -203,4 +208,64 @@ async function instagramStatus(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { signIn, instagramCallback, instagramStatus };
+/**
+ * Passwordless sign-in. POST /auth/device { device_id, referral_code? }
+ *
+ * Creates the account on first call and returns a token on every call, so the
+ * client needs no separate register step — there is no screen for the user at all.
+ *
+ * Reuses _upsertAccount deliberately rather than writing a parallel insert: the
+ * ban-evasion check, the account_history write and the referral recording all
+ * live there, and a second code path would drift from them. The derived key goes
+ * in instagram_user_id, which is exactly the column account_history remembers, so
+ * clearing app data and returning is caught by the SAME mechanism that catches a
+ * deleted-and-recreated Instagram account.
+ */
+async function deviceSignIn(req, res, next) {
+  try {
+    const { device_id, referral_code } = req.body || {};
+    const deviceId = deviceAuth.validateDeviceId(device_id);
+    const accountKey = deviceAuth.deriveAccountKey(deviceId);
+
+    // A placeholder handle. The user has not told us their Instagram yet, and
+    // pretending otherwise would put an unverified name in front of other users.
+    const userInfo = {
+      instagramUserId: accountKey,
+      username: `user_${accountKey.slice(4, 12)}`,
+      accountType: null,
+      profilePicUrl: null,
+    };
+
+    // No token exists on this path — there is no Instagram session. Passing nulls
+    // keeps the column semantics honest: a NULL access_token means "cannot call
+    // the API", which is precisely true here, and getValidToken already handles it.
+    // _upsertAccount returns the id only, so read the row back rather than
+    // assuming a shape — coins in particular depends on bonus logic inside it.
+    const accountId = await _upsertAccount(
+      userInfo, null, null, deviceId, referral_code,
+      { grantBonus: deviceAuth.shouldGrantWelcomeBonus() }
+    );
+
+    const r = await pool.query(
+      'SELECT id, username, coins, handle_verified FROM instagram_accounts WHERE id = $1',
+      [accountId]
+    );
+    const account = r.rows[0];
+
+    const token = deviceAuth.signToken(accountId);
+    return res.json({
+      token,
+      user: {
+        id: account.id,
+        username: account.username,
+        coins: account.coins,
+        handle_verified: account.handle_verified === true,
+        auth_provider: 'device',
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { signIn, instagramCallback, instagramStatus, deviceSignIn };

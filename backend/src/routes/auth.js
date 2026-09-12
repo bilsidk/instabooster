@@ -1,7 +1,12 @@
 const { Router } = require('express');
-const { signIn, instagramCallback, instagramStatus } = require('../controllers/authController');
+const { signIn, instagramCallback, instagramStatus, deviceSignIn } = require('../controllers/authController');
 
 const router = Router();
+// Passwordless. Creates the account on first call, returns a token on every call,
+// so the app needs no login screen at all. Instagram OAuth below is kept for the
+// tester accounts that still have working scopes.
+router.post('/device', deviceSignIn);
+
 router.post('/instagram', signIn);
 router.get('/instagram/callback', instagramCallback);
 router.get('/instagram/status', instagramStatus);
