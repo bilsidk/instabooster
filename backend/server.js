@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('./src/loadEnv')();
 
 if (!process.env.JWT_SECRET) {
   console.error('FATAL: JWT_SECRET is not set');

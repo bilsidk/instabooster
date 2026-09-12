@@ -5,7 +5,7 @@
  * inside the API-only branch, a forged `receipt.ok = true` skipped it and a
  * cracked client could claim with no /start row — re-opening SEC-13-1.
  */
-require('dotenv').config();
+require('./src/loadEnv')();
 const pool = require('./src/db/pool');
 
 let failures = 0;
