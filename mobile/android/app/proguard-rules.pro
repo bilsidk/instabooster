@@ -24,7 +24,7 @@
 -keep class com.facebook.jni.** { *; }
 
 # ─── Native modules loaded by name ───────────────────────────────────────────
--keep class com.instagrowth.** { *; }
+-keep class com.instabooster.** { *; }
 -keep class com.reactnativecommunity.** { *; }
 -keep public class com.horcrux.svg.** { *; }
 

@@ -1,5 +1,5 @@
 export default {
-  appName: "InstaGrowth",
+  appName: "InstaBooster",
   onboarding: {
     skip: "छोड़ें", next: "आगे", getStarted: "🚀 शुरू करें — मुफ़्त",
     slide1: { title: "Instagram बढ़ाएं", subtitle: "फॉलो करें, लाइक करें, कमेंट करें और कॉइन कमाएं।" },
@@ -14,13 +14,13 @@ export default {
   },
   tabs: { home: "टास्क", grow: "बढ़ाएं", profile: "प्रोफ़ाइल", admin: "एडमिन" },
   login: {
-    title: "InstaGrowth", subtitle: "मिलकर अपना समुदाय बढ़ाएं",
+    title: "InstaBooster", subtitle: "मिलकर अपना समुदाय बढ़ाएं",
     signIn: "Instagram से साइन इन करें",
     disclaimer: "कमाई शुरू करने के लिए Instagram अकाउंट कनेक्ट करें",
     failed: "लॉगिन विफल"
   },
   feed: {
-    title: "InstaGrowth", follow: "फॉलो", like: "लाइक", comment: "कमेंट",
+    title: "InstaBooster", follow: "फॉलो", like: "लाइक", comment: "कमेंट",
     createCampaign: "कैंपेन बनाएं", myCampaigns: "मेरे कैंपेन",
     empty: "कोई टास्क नहीं\nरिफ्रेश करने के लिए खींचें", slots: "स्लॉट बचे"
   },

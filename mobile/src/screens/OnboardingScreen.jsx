@@ -8,7 +8,7 @@ import { useI18n } from '../context/I18nContext';
 import { colors, borderRadius } from '../theme';
 
 const { width } = Dimensions.get('window');
-export const ONBOARDING_KEY = '@instagrowth_onboarded';
+export const ONBOARDING_KEY = '@instabooster_onboarded';
 
 const slides = (t) => [
   {

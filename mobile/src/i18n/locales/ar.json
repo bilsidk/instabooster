@@ -1,5 +1,5 @@
 {
-  "appName": "InstaGrowth",
+  "appName": "InstaBooster",
   "onboarding": {
     "skip": "تخطي",
     "next": "التالي",
@@ -23,14 +23,14 @@
     "retry": "إعادة المحاولة"
   },
   "login": {
-    "title": "InstaGrowth",
+    "title": "InstaBooster",
     "subtitle": "انمو مجتمعك معاً",
     "signIn": "تسجيل الدخول بإنستغرام",
     "disclaimer": "اربط حساب إنستغرامك لبدء الربح والنمو",
     "failed": "فشل تسجيل الدخول"
   },
   "feed": {
-    "title": "InstaGrowth",
+    "title": "InstaBooster",
     "profile": "الملف الشخصي",
     "follow": "متابعة",
     "like": "إعجاب",

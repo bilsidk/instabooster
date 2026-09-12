@@ -9,7 +9,7 @@
  * │ removing the incentive. It now pays a PERCENTAGE OF WHAT THE REFEREE       │
  * │ SPENDS — something an account that never spends cannot farm.               │
  * │                                                                            │
- * │ InstaGrowth has no purchase flow yet, so there is nothing to take a        │
+ * │ InstaBooster has no purchase flow yet, so there is nothing to take a        │
  * │ percentage of. This module therefore ships the STRUCTURE — codes, links,   │
  * │ pending referrals, the anti-farm guards, the clawback — and pays 0 until   │
  * │ payments exist. Do NOT "make it work" by reintroducing a flat signup       │
@@ -125,7 +125,7 @@ async function evaluateReferral(refereeId, deviceId) {
     // device currently stamped on their row — otherwise a farmer signs the referrer
     // in once from a second device and the guard is defeated.
     //
-    // device_id is spoofable here (no Play Integrity on InstaGrowth, and on web it
+    // device_id is spoofable here (no Play Integrity on InstaBooster, and on web it
     // is just localStorage — any incognito window is a "new device"), so this raises
     // the cost of farming rather than preventing it. Size rewards accordingly.
     const refDev = await dbc.query('SELECT device_id FROM device_accounts WHERE user_id=$1', [referrerId]);
@@ -165,7 +165,7 @@ async function evaluateReferral(refereeId, deviceId) {
  */
 async function payPurchaseReferral(/* dbc, buyerId, coinsPurchased */) {
   // Intentionally empty. See the header before implementing a flat alternative.
-  return { paid: 0, reason: 'no purchase flow on InstaGrowth yet' };
+  return { paid: 0, reason: 'no purchase flow on InstaBooster yet' };
 }
 
 /**

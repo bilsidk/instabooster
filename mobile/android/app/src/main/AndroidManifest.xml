@@ -29,12 +29,12 @@
              so it could never verify — there is no assetlinks.json there naming this app.
              An unverified App Link does not fail quietly: it adds this app to the system
              chooser for unrelated https links on someone else's domain. The OAuth return
-             uses the com.instagrowth:// scheme below and never needed it. -->
+             uses the com.instabooster:// scheme below and never needed it. -->
         <intent-filter>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.DEFAULT" />
             <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="com.instagrowth" android:host="auth" />
+            <data android:scheme="com.instabooster" android:host="auth" />
         </intent-filter>
       </activity>
     </application>

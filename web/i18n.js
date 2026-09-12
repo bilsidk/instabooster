@@ -1,4 +1,4 @@
-/* InstaGrowth — web i18n. 15 locales, 177 keys each.
+/* InstaBooster — web i18n. 15 locales, 177 keys each.
    Generated from mobile/src/i18n/locales — the two surfaces share one key contract.
    PARITY RULE: change a string in mobile, change it here (and vice versa).
    Buildless by design: plain <script> before app.js, no npm, no bundler. */
@@ -25,7 +25,7 @@
 
   var T = {
     "en": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "Skip",
         "next": "Next",
@@ -68,14 +68,14 @@
         "admin": "Admin"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "Grow your community together",
         "signIn": "Sign in with Instagram",
         "disclaimer": "Connect your Instagram account to start earning and growing",
         "failed": "Login Failed"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "Follow",
         "like": "Like",
         "comment": "Comment",
@@ -282,7 +282,7 @@
       }
     },
     "ar": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "تخطي",
         "next": "التالي",
@@ -325,14 +325,14 @@
         "admin": "الإدارة"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "طوّر مجتمعك معاً",
         "signIn": "تسجيل الدخول بـ Instagram",
         "disclaimer": "ربط حساب إنستجرام لبدء الكسب والنمو",
         "failed": "فشل تسجيل الدخول"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "متابعة",
         "like": "إعجاب",
         "comment": "تعليق",
@@ -539,7 +539,7 @@
       }
     },
     "fr": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "Ignorer",
         "next": "Suivant",
@@ -582,14 +582,14 @@
         "admin": "Admin"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "Faites grandir votre communauté ensemble",
         "signIn": "Se connecter avec Instagram",
         "disclaimer": "Connectez votre compte Instagram pour commencer",
         "failed": "Échec de connexion"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "Suivre",
         "like": "Aimer",
         "comment": "Commenter",
@@ -796,7 +796,7 @@
       }
     },
     "es": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "Omitir",
         "next": "Siguiente",
@@ -839,14 +839,14 @@
         "admin": "Admin"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "Haz crecer tu comunidad juntos",
         "signIn": "Iniciar sesión con Instagram",
         "disclaimer": "Conecta tu cuenta de Instagram para empezar",
         "failed": "Error al iniciar sesión"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "Seguir",
         "like": "Me gusta",
         "comment": "Comentar",
@@ -1053,7 +1053,7 @@
       }
     },
     "pt": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "Pular",
         "next": "Próximo",
@@ -1096,14 +1096,14 @@
         "admin": "Admin"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "Cresça sua comunidade juntos",
         "signIn": "Entrar com Instagram",
         "disclaimer": "Conecte sua conta do Instagram para começar",
         "failed": "Falha no login"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "Seguir",
         "like": "Curtir",
         "comment": "Comentar",
@@ -1310,7 +1310,7 @@
       }
     },
     "tr": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "Atla",
         "next": "İleri",
@@ -1353,14 +1353,14 @@
         "admin": "Admin"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "Topluluğunu birlikte büyüt",
         "signIn": "Instagram ile Giriş Yap",
         "disclaimer": "Kazanmak ve büyümek için Instagram hesabını bağla",
         "failed": "Giriş Başarısız"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "Takip Et",
         "like": "Beğen",
         "comment": "Yorum Yap",
@@ -1567,7 +1567,7 @@
       }
     },
     "id": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "Lewati",
         "next": "Berikutnya",
@@ -1610,14 +1610,14 @@
         "admin": "Admin"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "Kembangkan komunitas bersama",
         "signIn": "Masuk dengan Instagram",
         "disclaimer": "Hubungkan akun Instagram untuk mulai mendapatkan koin",
         "failed": "Login Gagal"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "Ikuti",
         "like": "Suka",
         "comment": "Komentar",
@@ -1824,7 +1824,7 @@
       }
     },
     "hi": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "छोड़ें",
         "next": "आगे",
@@ -1867,14 +1867,14 @@
         "admin": "एडमिन"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "मिलकर अपना समुदाय बढ़ाएं",
         "signIn": "Instagram से साइन इन करें",
         "disclaimer": "कमाई शुरू करने के लिए Instagram अकाउंट कनेक्ट करें",
         "failed": "लॉगिन विफल"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "फॉलो",
         "like": "लाइक",
         "comment": "कमेंट",
@@ -2081,7 +2081,7 @@
       }
     },
     "ru": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "Пропустить",
         "next": "Далее",
@@ -2124,14 +2124,14 @@
         "admin": "Админ"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "Развивайте сообщество вместе",
         "signIn": "Войти через Instagram",
         "disclaimer": "Подключите аккаунт Instagram чтобы начать",
         "failed": "Ошибка входа"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "Подписаться",
         "like": "Лайк",
         "comment": "Комментарий",
@@ -2338,7 +2338,7 @@
       }
     },
     "de": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "Überspringen",
         "next": "Weiter",
@@ -2381,14 +2381,14 @@
         "admin": "Admin"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "Wachse gemeinsam mit deiner Community",
         "signIn": "Mit Instagram anmelden",
         "disclaimer": "Verbinde dein Instagram-Konto um zu starten",
         "failed": "Anmeldung fehlgeschlagen"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "Folgen",
         "like": "Liken",
         "comment": "Kommentieren",
@@ -2595,7 +2595,7 @@
       }
     },
     "zh-CN": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "跳过",
         "next": "下一步",
@@ -2638,14 +2638,14 @@
         "admin": "管理"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "一起发展你的社区",
         "signIn": "用Instagram登录",
         "disclaimer": "连接Instagram账号开始赚取金币",
         "failed": "登录失败"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "关注",
         "like": "点赞",
         "comment": "评论",
@@ -2852,7 +2852,7 @@
       }
     },
     "zh-TW": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "跳過",
         "next": "下一步",
@@ -2895,14 +2895,14 @@
         "admin": "管理"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "一起發展你的社群",
         "signIn": "用Instagram登入",
         "disclaimer": "連接Instagram帳號開始賺取金幣",
         "failed": "登入失敗"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "追蹤",
         "like": "按讚",
         "comment": "留言",
@@ -3109,7 +3109,7 @@
       }
     },
     "bn": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "এড়িয়ে যান",
         "next": "পরবর্তী",
@@ -3152,14 +3152,14 @@
         "admin": "অ্যাডমিন"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "একসাথে আপনার সম্প্রদায় বাড়ান",
         "signIn": "Instagram দিয়ে সাইন ইন করুন",
         "disclaimer": "উপার্জন শুরু করতে Instagram অ্যাকাউন্ট সংযুক্ত করুন",
         "failed": "লগইন ব্যর্থ"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "ফলো",
         "like": "লাইক",
         "comment": "মন্তব্য",
@@ -3366,7 +3366,7 @@
       }
     },
     "ja": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "スキップ",
         "next": "次へ",
@@ -3409,14 +3409,14 @@
         "admin": "管理"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "一緒にコミュニティを成長させよう",
         "signIn": "Instagramでサインイン",
         "disclaimer": "コインを稼ぐためInstagramアカウントを連携してください",
         "failed": "ログイン失敗"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "フォロー",
         "like": "いいね",
         "comment": "コメント",
@@ -3623,7 +3623,7 @@
       }
     },
     "ko": {
-      "appName": "InstaGrowth",
+      "appName": "InstaBooster",
       "onboarding": {
         "skip": "건너뛰기",
         "next": "다음",
@@ -3666,14 +3666,14 @@
         "admin": "관리"
       },
       "login": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "subtitle": "함께 커뮤니티를 성장시켜요",
         "signIn": "Instagram으로 로그인",
         "disclaimer": "코인을 벌기 위해 Instagram 계정을 연결하세요",
         "failed": "로그인 실패"
       },
       "feed": {
-        "title": "InstaGrowth",
+        "title": "InstaBooster",
         "follow": "팔로우",
         "like": "좋아요",
         "comment": "댓글",

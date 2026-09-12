@@ -1,5 +1,5 @@
 export default {
-  appName: "InstaGrowth",
+  appName: "InstaBooster",
   onboarding: {
     skip: "跳過", next: "下一步", getStarted: "🚀 開始 — 免費",
     slide1: { title: "發展Instagram", subtitle: "追蹤、按讚和留言來賺取金幣。" },
@@ -14,13 +14,13 @@ export default {
   },
   tabs: { home: "任務", grow: "成長", profile: "個人", admin: "管理" },
   login: {
-    title: "InstaGrowth", subtitle: "一起發展你的社群",
+    title: "InstaBooster", subtitle: "一起發展你的社群",
     signIn: "用Instagram登入",
     disclaimer: "連接Instagram帳號開始賺取金幣",
     failed: "登入失敗"
   },
   feed: {
-    title: "InstaGrowth", follow: "追蹤", like: "按讚", comment: "留言",
+    title: "InstaBooster", follow: "追蹤", like: "按讚", comment: "留言",
     createCampaign: "建立活動", myCampaigns: "我的活動",
     empty: "沒有任務\n下拉更新", slots: "剩餘名額"
   },

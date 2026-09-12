@@ -6,7 +6,7 @@ import { getDeviceId } from './api';
 // The backend's /auth/done page bounces the Custom Tab back into the app on
 // this scheme (registered in AndroidManifest) — an https redirectUrl can never
 // re-enter the app without verified App Links.
-const APP_RETURN_URL = 'com.instagrowth://auth';
+const APP_RETURN_URL = 'com.instabooster://auth';
 
 function generateState() {
   // 3 segments of base-36 ≈ 33 chars, well above the 16-char minimum the server enforces
@@ -31,7 +31,7 @@ function buildAuthUrl(state) {
 
 // Exchange a session id from the /auth/done bounce for the JWT. Exported because the
 // Custom Tab is NOT the only way that bounce can come back: if Android shows an
-// "open with" chooser for com.instagrowth://auth, the OS routes the deep link straight
+// "open with" chooser for com.instabooster://auth, the OS routes the deep link straight
 // to MainActivity, InAppBrowser.openAuth never resolves, and AuthContext's Linking
 // handler is the only thing that sees it.
 export async function exchangeSessionForToken(sessionId) {

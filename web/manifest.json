@@ -1,6 +1,6 @@
 {
-  "name": "InstaGrowth",
-  "short_name": "InstaGrowth",
+  "name": "InstaBooster",
+  "short_name": "InstaBooster",
   "description": "Earn coins with verified Instagram tasks, spend them on your own growth campaigns.",
   "start_url": "./",
   "scope": "./",

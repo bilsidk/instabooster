@@ -1,5 +1,5 @@
 {
-  "appName": "InstaGrowth",
+  "appName": "InstaBooster",
   "onboarding": {
     "skip": "Skip",
     "next": "Next",
@@ -23,14 +23,14 @@
     "retry": "Retry"
   },
   "login": {
-    "title": "InstaGrowth",
+    "title": "InstaBooster",
     "subtitle": "Grow your community together",
     "signIn": "Sign in with Instagram",
     "disclaimer": "Connect your Instagram account to start earning and growing",
     "failed": "Login Failed"
   },
   "feed": {
-    "title": "InstaGrowth",
+    "title": "InstaBooster",
     "profile": "Profile",
     "follow": "Follow",
     "like": "Like",

@@ -1,5 +1,5 @@
 export default {
-  appName: "InstaGrowth",
+  appName: "InstaBooster",
   onboarding: {
     skip: "スキップ", next: "次へ", getStarted: "🚀 始める — 無料",
     slide1: { title: "Instagramを成長させる", subtitle: "フォロー、いいね、コメントでコインを稼ごう。" },
@@ -14,13 +14,13 @@ export default {
   },
   tabs: { home: "タスク", grow: "成長", profile: "プロフィール", admin: "管理" },
   login: {
-    title: "InstaGrowth", subtitle: "一緒にコミュニティを成長させよう",
+    title: "InstaBooster", subtitle: "一緒にコミュニティを成長させよう",
     signIn: "Instagramでサインイン",
     disclaimer: "コインを稼ぐためInstagramアカウントを連携してください",
     failed: "ログイン失敗"
   },
   feed: {
-    title: "InstaGrowth", follow: "フォロー", like: "いいね", comment: "コメント",
+    title: "InstaBooster", follow: "フォロー", like: "いいね", comment: "コメント",
     createCampaign: "キャンペーン作成", myCampaigns: "マイキャンペーン",
     empty: "タスクなし\n引っ張って更新", slots: "残りスロット"
   },

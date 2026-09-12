@@ -31,7 +31,7 @@ async function bootstrapOwner() {
 }
 
 const server = app.listen(PORT, async () => {
-  logger.info(`InstaGrowth API running on port ${PORT}`);
+  logger.info(`InstaBooster API running on port ${PORT}`);
   // Apply idempotent additive migration on boot (creates task_starts + indexes
   // if missing). Non-fatal — never block serving if it fails.
   try {

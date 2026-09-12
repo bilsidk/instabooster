@@ -37,6 +37,10 @@ const translations = {
   ko:      require('./locales/ko').default,
 };
 
+// Deliberately still says instagrowth after the InstaBooster rename. This is a
+// STORAGE key, not a brand string: changing it orphans the saved value and every
+// existing user silently reverts to device-detected language on next launch.
+// The user never sees it. Renaming it would be a cosmetic change with a real cost.
 const STORAGE_KEY = '@instagrowth_language';
 const DEFAULT_LANG = 'en';
 

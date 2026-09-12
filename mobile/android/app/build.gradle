@@ -78,9 +78,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.instagrowth"
+    namespace "com.instabooster"
     defaultConfig {
-        applicationId "com.instagrowth"
+        applicationId "com.instabooster"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -88,12 +88,12 @@ android {
         // react-native-app-auth is a dependency but is used by NO source file — the OAuth
         // flow runs through react-native-inappbrowser-reborn instead. Its bundled
         // net.openid.appauth.RedirectUriReceiverActivity inherits this placeholder, so
-        // setting it to 'com.instagrowth' made TWO activities in this same app claim
-        // com.instagrowth://auth. Android then had to ask which to open — the "two identical
+        // setting it to 'com.instabooster' made TWO activities in this same app claim
+        // com.instabooster://auth. Android then had to ask which to open — the "two identical
         // icons" chooser after every Instagram login, which also broke the Custom Tab's
         // redirect interception. Pointed at a scheme nothing emits so only MainActivity
         // matches. The real cleanup is dropping the unused dependency.
-        manifestPlaceholders = [appAuthRedirectScheme: 'com.instagrowth.unused.appauth']
+        manifestPlaceholders = [appAuthRedirectScheme: 'com.instabooster.unused.appauth']
     }
     signingConfigs {
         debug {

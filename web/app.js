@@ -1,11 +1,11 @@
-/* InstaGrowth — buildless web SPA.
+/* InstaBooster — buildless web SPA.
  *
  * Architecture mirrors the SubsBooster web app: one global state object `S`,
  * plain functions that mutate it and call render(), a single full re-render, and
  * event delegation off one document-level listener. No framework, no build step.
  *
  * Unlike SubsBooster (which talks to Google/Supabase directly and has no backend
- * of its own), this app is a client for the InstaGrowth Express API and speaks the
+ * of its own), this app is a client for the InstaBooster Express API and speaks the
  * exact same protocol as mobile/src/services/api.js. Both surfaces must stay in
  * sync — if you change a payload here, change it there.
  */
@@ -192,7 +192,7 @@ function signIn() {
   const onMsg = (ev) => {
     if (ev.origin !== location.origin) return;               // ignore anything cross-origin
     const d = ev.data;
-    if (!d || d.source !== 'instagrowth-oauth') return;
+    if (!d || d.source !== 'instabooster-oauth') return;
     if (d.error) {
       cleanup();
       S.authPending = false; S.loginError = 'Instagram sign-in failed: ' + d.error; render();
@@ -477,7 +477,7 @@ function viewLogin() {
   return '<div class="center">' +
     '<img src="favicon-192.png" alt="" width="84" height="84" style="margin-bottom:16px" onerror="this.style.display=\'none\'">' +
     '<div class="hero-badge">ENGAGEMENT EXCHANGE</div>' +
-    '<h1 style="font-size:27px;margin-bottom:8px">InstaGrowth</h1>' +
+    '<h1 style="font-size:27px;margin-bottom:8px">InstaBooster</h1>' +
     '<p style="color:var(--text2);max-width:340px;margin-bottom:18px;line-height:1.5">Earn coins by completing verified Instagram tasks, then spend them to grow your own account.</p>' +
     '<div class="feat"><div class="ic">✅</div><div><div class="ft">Verified, not honor-based</div><div class="fd">Follows, likes and comments are checked against the Instagram API.</div></div></div>' +
     '<div class="feat"><div class="ic">🪙</div><div><div class="ft">Earn then spend</div><div class="fd">Complete tasks for coins, run campaigns with them. No purchase required.</div></div></div>' +
@@ -1244,7 +1244,7 @@ async function boot() {
     try {
       if (hasOpener) {
         window.opener.postMessage(
-          { source: 'instagrowth-oauth', sid: sid || null, error: oauthErr || null },
+          { source: 'instabooster-oauth', sid: sid || null, error: oauthErr || null },
           location.origin
         );
       }

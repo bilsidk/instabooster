@@ -1,5 +1,5 @@
 export default {
-  appName: "InstaGrowth",
+  appName: "InstaBooster",
   onboarding: {
     skip: "Atla", next: "İleri", getStarted: "🚀 Başla — Ücretsiz",
     slide1: { title: "Instagram'ı Büyüt", subtitle: "Takip et, beğen ve yorum yap, jeton kazan." },
@@ -14,13 +14,13 @@ export default {
   },
   tabs: { home: "Görevler", grow: "Büyüt", profile: "Profil", admin: "Admin" },
   login: {
-    title: "InstaGrowth", subtitle: "Topluluğunu birlikte büyüt",
+    title: "InstaBooster", subtitle: "Topluluğunu birlikte büyüt",
     signIn: "Instagram ile Giriş Yap",
     disclaimer: "Kazanmak ve büyümek için Instagram hesabını bağla",
     failed: "Giriş Başarısız"
   },
   feed: {
-    title: "InstaGrowth", follow: "Takip Et", like: "Beğen", comment: "Yorum Yap",
+    title: "InstaBooster", follow: "Takip Et", like: "Beğen", comment: "Yorum Yap",
     createCampaign: "Kampanya Oluştur", myCampaigns: "Kampanyalarım",
     empty: "Görev yok\nYenilemek için çek", slots: "yer kaldı"
   },

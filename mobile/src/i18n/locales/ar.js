@@ -1,5 +1,5 @@
 export default {
-  appName: "InstaGrowth",
+  appName: "InstaBooster",
   onboarding: {
     skip: "تخطي", next: "التالي", getStarted: "🚀 ابدأ الآن — مجاناً",
     slide1: { title: "طوّر حسابك", subtitle: "تابع وأعجب وعلّق لتكسب عملات وتعزز حسابك." },
@@ -14,13 +14,13 @@ export default {
   },
   tabs: { home: "المهام", grow: "نمو", profile: "الملف", admin: "الإدارة" },
   login: {
-    title: "InstaGrowth", subtitle: "طوّر مجتمعك معاً",
+    title: "InstaBooster", subtitle: "طوّر مجتمعك معاً",
     signIn: "تسجيل الدخول بـ Instagram",
     disclaimer: "ربط حساب إنستجرام لبدء الكسب والنمو",
     failed: "فشل تسجيل الدخول"
   },
   feed: {
-    title: "InstaGrowth", follow: "متابعة", like: "إعجاب", comment: "تعليق",
+    title: "InstaBooster", follow: "متابعة", like: "إعجاب", comment: "تعليق",
     createCampaign: "إنشاء حملة", myCampaigns: "حملاتي",
     empty: "لا توجد مهام\nاسحب للتحديث", slots: "مقاعد متبقية"
   },

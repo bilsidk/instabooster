@@ -1,5 +1,5 @@
 export default {
-  appName: "InstaGrowth",
+  appName: "InstaBooster",
   onboarding: {
     skip: "Omitir", next: "Siguiente", getStarted: "🚀 Comenzar — Es gratis",
     slide1: { title: "Haz crecer Instagram", subtitle: "Sigue, da like y comenta para ganar monedas." },
@@ -14,13 +14,13 @@ export default {
   },
   tabs: { home: "Tareas", grow: "Crecer", profile: "Perfil", admin: "Admin" },
   login: {
-    title: "InstaGrowth", subtitle: "Haz crecer tu comunidad juntos",
+    title: "InstaBooster", subtitle: "Haz crecer tu comunidad juntos",
     signIn: "Iniciar sesión con Instagram",
     disclaimer: "Conecta tu cuenta de Instagram para empezar",
     failed: "Error al iniciar sesión"
   },
   feed: {
-    title: "InstaGrowth", follow: "Seguir", like: "Me gusta", comment: "Comentar",
+    title: "InstaBooster", follow: "Seguir", like: "Me gusta", comment: "Comentar",
     createCampaign: "Crear campaña", myCampaigns: "Mis campañas",
     empty: "No hay tareas disponibles\nDesliza para actualizar", slots: "plazas restantes"
   },

@@ -1,5 +1,5 @@
 export default {
-  appName: "InstaGrowth",
+  appName: "InstaBooster",
   onboarding: {
     skip: "Lewati", next: "Berikutnya", getStarted: "🚀 Mulai — Gratis",
     slide1: { title: "Kembangkan Instagram", subtitle: "Ikuti, sukai, dan komentari untuk mendapatkan koin." },
@@ -14,13 +14,13 @@ export default {
   },
   tabs: { home: "Tugas", grow: "Tumbuh", profile: "Profil", admin: "Admin" },
   login: {
-    title: "InstaGrowth", subtitle: "Kembangkan komunitas bersama",
+    title: "InstaBooster", subtitle: "Kembangkan komunitas bersama",
     signIn: "Masuk dengan Instagram",
     disclaimer: "Hubungkan akun Instagram untuk mulai mendapatkan koin",
     failed: "Login Gagal"
   },
   feed: {
-    title: "InstaGrowth", follow: "Ikuti", like: "Suka", comment: "Komentar",
+    title: "InstaBooster", follow: "Ikuti", like: "Suka", comment: "Komentar",
     createCampaign: "Buat Kampanye", myCampaigns: "Kampanye Saya",
     empty: "Tidak ada tugas\nTarik untuk muat ulang", slots: "slot tersisa"
   },

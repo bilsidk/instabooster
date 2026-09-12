@@ -1,5 +1,5 @@
 export default {
-  appName: "InstaGrowth",
+  appName: "InstaBooster",
   onboarding: {
     skip: "건너뛰기", next: "다음", getStarted: "🚀 시작하기 — 무료",
     slide1: { title: "Instagram 성장시키기", subtitle: "팔로우, 좋아요, 댓글로 코인을 벌어보세요." },
@@ -14,13 +14,13 @@ export default {
   },
   tabs: { home: "작업", grow: "성장", profile: "프로필", admin: "관리" },
   login: {
-    title: "InstaGrowth", subtitle: "함께 커뮤니티를 성장시켜요",
+    title: "InstaBooster", subtitle: "함께 커뮤니티를 성장시켜요",
     signIn: "Instagram으로 로그인",
     disclaimer: "코인을 벌기 위해 Instagram 계정을 연결하세요",
     failed: "로그인 실패"
   },
   feed: {
-    title: "InstaGrowth", follow: "팔로우", like: "좋아요", comment: "댓글",
+    title: "InstaBooster", follow: "팔로우", like: "좋아요", comment: "댓글",
     createCampaign: "캠페인 만들기", myCampaigns: "내 캠페인",
     empty: "작업 없음\n당겨서 새로고침", slots: "남은 슬롯"
   },

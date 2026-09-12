@@ -33,7 +33,7 @@ const DEFAULTS = {
   // Per-surface economics. 0 = identical on web and mobile (the default).
   //
   // ⚠️ Think before copying SubsShare here. There, web is paid better to push buyers
-  // off Google Play and dodge its 30% cut on purchases — InstaGrowth has no purchases,
+  // off Google Play and dodge its 30% cut on purchases — InstaBooster has no purchases,
   // so that reason does not apply. And web is the WEAKER surface for anti-farm: its
   // device_id lives in localStorage, so any incognito window is a fresh "device" and
   // MAX_ACCOUNTS_PER_DEVICE (3) is trivially bypassed. Mobile at least has a stable
@@ -82,7 +82,7 @@ async function _sendAlert(subject, text) {
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
     await resend.emails.send({
-      from: 'InstaGrowth <onboarding@resend.dev>',
+      from: 'InstaBooster <onboarding@resend.dev>',
       to,
       subject,
       text,
@@ -147,7 +147,7 @@ function _startRecoveryTimer() {
         _stopRecoveryTimer();
         _failWindow = [];
         await _sendAlert(
-          '✅ InstaGrowth — API recovered (auto)',
+          '✅ InstaBooster — API recovered (auto)',
           `Instagram API is responding again.\nMode switched back to LIVE automatically at ${new Date().toISOString()}.`
         );
       } else {
@@ -228,7 +228,7 @@ async function recordApiFailure(kind) {
       _startRecoveryTimer();
 
       await _sendAlert(
-        '🚨 InstaGrowth — API degraded, switching to honor mode',
+        '🚨 InstaBooster — API degraded, switching to honor mode',
         `Switched to HONOR (degraded) mode.\n\nReason: ${reason}\nTime: ${new Date().toISOString()}\n\nThe app will auto-probe Instagram API every 30 minutes and recover automatically when it comes back.`
       );
     }

@@ -7,7 +7,7 @@
  */
 // Bump this on every deploy that changes a shell file, or activate() will not
 // evict the old entries and returning visitors keep the previous app.js offline.
-const CACHE = 'instagrowth-shell-v13';
+const CACHE = 'instabooster-shell-v13';
 const SHELL = [
   './',
   './index.html',

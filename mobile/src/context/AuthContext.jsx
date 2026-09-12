@@ -13,7 +13,7 @@ export function AuthProvider({ children }) {
 
   const handleDeepLink = useCallback(async (url) => {
     console.log('[Auth] handleDeepLink url:', url);
-    if (!url?.includes('viralboostnow.com/auth') && !url?.startsWith('com.instagrowth://auth')) return false;
+    if (!url?.includes('viralboostnow.com/auth') && !url?.startsWith('com.instabooster://auth')) return false;
     const params = new URLSearchParams(url.split('?')[1]?.split('#')[0] || '');
     const error = params.get('error');
     if (error) { console.warn('[Auth] deep link error:', error); return false; }
