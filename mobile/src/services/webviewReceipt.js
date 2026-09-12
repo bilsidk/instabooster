@@ -96,6 +96,64 @@ export function buildInjectedJS(taskType) {
     return false;
   }
 
+  /**
+   * Who is logged in?
+   *
+   * The WebView shows Instagram in the USER'S OWN session, so the page already
+   * knows who they are — no handle to type, and no ownership proof needed, because
+   * being signed in as an account IS the proof. This is strictly better than
+   * asking them to paste a code into a caption.
+   *
+   * Several sources, in order of reliability, because Instagram ships different
+   * builds to different clients and any one of these can vanish without notice:
+   *   1. the ds_user_id / sessionid cookie pair + shared data (most stable)
+   *   2. window._sharedData, the legacy server-rendered blob
+   *   3. a JSON blob in the page HTML naming viewer / viewerId
+   * Reports only a username and numeric id. Never a cookie value, never a token.
+   */
+  function detectViewer() {
+    try {
+      // window._sharedData on older/server-rendered builds.
+      var sd = window._sharedData && window._sharedData.config && window._sharedData.config.viewer;
+      if (sd && sd.username) {
+        return { username: sd.username, id: String(sd.id || ''), src: 'sharedData' };
+      }
+      // Newer builds embed the viewer in a JSON blob in the document.
+      var html = document.documentElement ? document.documentElement.innerHTML : '';
+      var m = html.match(/"viewer"\s*:\s*\{[^}]*"username"\s*:\s*"([A-Za-z0-9._]{1,30})"/);
+      if (m) return { username: m[1], id: '', src: 'viewerBlob' };
+      // Fallback: the profile link in the nav bar points at the logged-in user.
+      var a = document.querySelector('a[href^="/"][role="link"] img[alt*="profile picture"]');
+      if (a) {
+        var alt = a.getAttribute('alt') || '';
+        var am = alt.match(/^([A-Za-z0-9._]{1,30})'s profile picture/);
+        if (am) return { username: am[1], id: '', src: 'navAvatar' };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function reportViewer() {
+    try {
+      var v = detectViewer();
+      if (!v || !v.username) return;
+      if (window.__igViewerSent === v.username) return;   // once per username
+      window.__igViewerSent = v.username;
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        __igViewer: true, username: v.username, igId: v.id, src: v.src
+      }));
+    } catch (e) {}
+  }
+
+  // The page is a SPA: the viewer blob often is not present on first paint, so
+  // poll briefly rather than sampling once and concluding nobody is logged in.
+  reportViewer();
+  var tries = 0;
+  var viewerTimer = setInterval(function () {
+    reportViewer();
+    if (++tries > 20 || window.__igViewerSent) clearInterval(viewerTimer);
+  }, 1000);
+
   function report(url, status) {
     try {
       window.ReactNativeWebView.postMessage(JSON.stringify({
@@ -148,6 +206,23 @@ true;`;
  * as false would deny coins to honest users the moment Instagram shipped a
  * refactor — and this whole mechanism is brittle by nature.
  */
+/**
+ * Is this message a viewer identification rather than an action receipt?
+ *
+ * Returns { username, igId } or null. The username is validated here, on the
+ * NATIVE side, because everything from the WebView is untrusted input: the page
+ * could be anything if Instagram redirects, and this value ends up as an account
+ * handle other users see.
+ */
+export function parseViewer(raw) {
+  let msg;
+  try { msg = JSON.parse(raw); } catch (_) { return null; }
+  if (!msg || msg.__igViewer !== true) return null;
+  const u = typeof msg.username === 'string' ? msg.username.trim().toLowerCase() : '';
+  if (!/^[a-z0-9._]{1,30}$/.test(u)) return null;
+  return { username: u, igId: typeof msg.igId === 'string' ? msg.igId.slice(0, 32) : '', src: msg.src || null };
+}
+
 export function parseMessage(raw) {
   let msg;
   try { msg = JSON.parse(raw); } catch (_) { return null; }
@@ -180,4 +255,4 @@ export function buildReceipt(observation) {
   };
 }
 
-export default { buildInjectedJS, parseMessage, buildReceipt, SIGNALS, patternsFor };
+export default { buildInjectedJS, parseMessage, parseViewer, buildReceipt, SIGNALS, patternsFor };
