@@ -9,6 +9,7 @@ import OnboardingScreen, { ONBOARDING_KEY } from '../screens/OnboardingScreen';
 import LoginScreen from '../screens/LoginScreen';
 import FeedScreen from '../screens/FeedScreen';
 import PostDetailScreen from '../screens/PostDetailScreen';
+import ActionWebViewScreen from '../screens/ActionWebViewScreen';
 import CreateCampaignScreen from '../screens/CreateCampaignScreen';
 import MyCampaignsScreen from '../screens/MyCampaignsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -37,6 +38,7 @@ function FeedStack({ t }) {
     <Stack.Navigator screenOptions={stackOptions}>
       <Stack.Screen name="Feed" component={FeedScreen} options={{ headerShown: false }} />
       <Stack.Screen name="PostDetail" component={PostDetailScreen} options={{ title: t('postDetail.howToComplete'), headerBackTitle: t('common.back') }} />
+      <Stack.Screen name="ActionWebView" component={ActionWebViewScreen} options={{ title: t('webview.openHere'), headerBackTitle: t('common.back') }} />
     </Stack.Navigator>
   );
 }

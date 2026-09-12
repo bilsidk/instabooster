@@ -73,5 +73,9 @@ export default {
   language: {
     title: "语言", select: "选择语言",
     changed: "语言已更改", changedMsg: "应用语言已更新。"
+  },
+  webview: {
+    waiting: "等待操作…", detected: "已检测到操作 ✓",
+    done: "完成", openHere: "在此操作"
   }
 };

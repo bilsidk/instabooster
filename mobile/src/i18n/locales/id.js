@@ -73,5 +73,9 @@ export default {
   language: {
     title: "Bahasa", select: "Pilih Bahasa",
     changed: "Bahasa Diubah", changedMsg: "Bahasa aplikasi telah diperbarui."
+  },
+  webview: {
+    waiting: "Menunggu tindakan…", detected: "Tindakan terdeteksi ✓",
+    done: "Selesai", openHere: "Lakukan di sini"
   }
 };

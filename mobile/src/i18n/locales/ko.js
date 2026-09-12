@@ -73,5 +73,9 @@ export default {
   language: {
     title: "언어", select: "언어 선택",
     changed: "언어가 변경되었습니다", changedMsg: "앱 언어가 업데이트되었습니다."
+  },
+  webview: {
+    waiting: "작업을 기다리는 중…", detected: "작업 감지됨 ✓",
+    done: "완료", openHere: "여기서 수행"
   }
 };

@@ -73,5 +73,9 @@ export default {
   language: {
     title: "Dil", select: "Dil Seç",
     changed: "Dil Değiştirildi", changedMsg: "Uygulama dili güncellendi."
+  },
+  webview: {
+    waiting: "İşlem bekleniyor…", detected: "İşlem algılandı ✓",
+    done: "Tamam", openHere: "Burada yap"
   }
 };

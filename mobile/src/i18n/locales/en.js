@@ -74,5 +74,9 @@ export default {
   language: {
     title: "Language", select: "Select Language",
     changed: "Language Changed", changedMsg: "The app language has been updated."
+  },
+  webview: {
+    waiting: "Waiting for the action…", detected: "Action detected ✓",
+    done: "Done", openHere: "Do it here"
   }
 };

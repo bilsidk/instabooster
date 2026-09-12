@@ -73,5 +73,9 @@ export default {
   language: {
     title: "اللغة", select: "اختر اللغة",
     changed: "تم تغيير اللغة", changedMsg: "تم تحديث لغة التطبيق."
+  },
+  webview: {
+    waiting: "في انتظار الإجراء…", detected: "تم اكتشاف الإجراء ✓",
+    done: "تم", openHere: "قم به هنا"
   }
 };

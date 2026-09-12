@@ -73,5 +73,9 @@ export default {
   language: {
     title: "Idioma", select: "Selecionar idioma",
     changed: "Idioma alterado", changedMsg: "O idioma do aplicativo foi atualizado."
+  },
+  webview: {
+    waiting: "Aguardando a ação…", detected: "Ação detectada ✓",
+    done: "Concluído", openHere: "Faça aqui"
   }
 };

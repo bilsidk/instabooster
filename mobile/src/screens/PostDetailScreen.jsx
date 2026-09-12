@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, Image, TouchableOpacity, StyleSheet, Alert, Linking,
+  View, Text, Image, TouchableOpacity, StyleSheet, Alert,
   ScrollView, ActivityIndicator,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
@@ -18,6 +18,8 @@ export default function PostDetailScreen({ route, navigation }) {
   const [errorMsg, setErrorMsg] = useState('');
   const startedAtRef = useRef(null);
   const timerRef = useRef(null);
+  // The WebView observation, carried from ActionWebViewScreen to handleVerify.
+  const receiptRef = useRef(null);
 
   const FALLBACK_DELAY_SECONDS = 30;
 
@@ -42,7 +44,15 @@ export default function PostDetailScreen({ route, navigation }) {
 
   const handleOpen = () => {
     const url = task.instagram_media_permalink || `https://instagram.com/${task.owner_username}`;
-    Linking.openURL(url).catch(() => Alert.alert(t('common.error'), 'Failed to open'));
+
+    // In-app WebView, not Linking.openURL. Leaving the app to the Instagram client
+    // makes the action unobservable — that route is honour-only. Here the injected
+    // script sees the request Instagram itself fires and reports URL + status.
+    navigation.navigate('ActionWebView', {
+      url,
+      taskType: task.task_type,
+      onResult: (receipt) => { receiptRef.current = receipt; },
+    });
 
     if (status === 'idle') {
       // Server records the verification baseline (follower/like count) at start;
@@ -72,7 +82,7 @@ export default function PostDetailScreen({ route, navigation }) {
     setStatus('verifying');
     setErrorMsg('');
     try {
-      const res = await api.verifyTask(task.id, startedAtRef.current);
+      const res = await api.verifyTask(task.id, startedAtRef.current, receiptRef.current);
       if (res.verified) {
         setStatus('done');
         await refreshUser().catch(() => {});

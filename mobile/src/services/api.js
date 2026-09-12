@@ -61,9 +61,12 @@ export const api = {
   createTask: (data) => request('POST', '/tasks', data),
   getPricing: () => request('GET', '/tasks/pricing'),
   startTask: (taskId) => request('POST', `/tasks/${taskId}/start`),
-  verifyTask: async (taskId, started_at) => {
+  // `receipt` is the WebView observation (see services/webviewReceipt.js). Omitted
+  // or null means "nothing conclusive was seen" — the server then falls through to
+  // its own verification, never treating absence as a denial.
+  verifyTask: async (taskId, started_at, receipt = null) => {
     const device_id = await getDeviceId();
-    return request('POST', `/tasks/${taskId}/verify`, { started_at, device_id });
+    return request('POST', `/tasks/${taskId}/verify`, { started_at, device_id, receipt });
   },
   pauseCampaign: (id) => request('PATCH', `/tasks/${id}/pause`),
   resumeCampaign: (id) => request('PATCH', `/tasks/${id}/resume`),

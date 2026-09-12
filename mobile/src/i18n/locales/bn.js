@@ -73,5 +73,9 @@ export default {
   language: {
     title: "ভাষা", select: "ভাষা নির্বাচন করুন",
     changed: "ভাষা পরিবর্তিত হয়েছে", changedMsg: "অ্যাপের ভাষা আপডেট হয়েছে।"
+  },
+  webview: {
+    waiting: "কাজের অপেক্ষায়…", detected: "কাজ শনাক্ত হয়েছে ✓",
+    done: "সম্পন্ন", openHere: "এখানেই করুন"
   }
 };
