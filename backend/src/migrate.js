@@ -148,6 +148,31 @@ CREATE TABLE IF NOT EXISTS task_starts (
 CREATE INDEX IF NOT EXISTS idx_task_starts_user ON task_starts(user_id);
 -- verifyTask counts api completions since a timestamp on the hot path
 CREATE INDEX IF NOT EXISTS idx_completions_task_verified ON completions(task_id, verified_at);
+
+-- ─── Email/password auth (2026-09-12) ───────────────────────────────────────
+-- Instagram OAuth only ever worked for TESTERS: both requested scopes sit at
+-- Standard access, and Advanced Access needs a business portfolio this Meta
+-- account is barred from creating. A production app therefore CANNOT use it.
+--
+-- These columns are added ALONGSIDE the OAuth ones rather than replacing them.
+-- instagram_user_id stays NOT NULL and keeps its unique index: it is referenced
+-- by account_history (ban-evasion memory) and is the identity key everywhere.
+-- For a password account it holds a generated local id instead of a Meta one.
+-- Nothing is dropped, so existing OAuth accounts keep working unchanged.
+ALTER TABLE instagram_accounts ADD COLUMN IF NOT EXISTS email VARCHAR(255);
+ALTER TABLE instagram_accounts ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE instagram_accounts ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(20) DEFAULT 'instagram';
+-- The handle the user TYPED. Unverified until ownership is proven, which is why
+-- it is separate from username (which, for OAuth accounts, came from Meta and
+-- was therefore trustworthy).
+ALTER TABLE instagram_accounts ADD COLUMN IF NOT EXISTS handle_verified BOOLEAN DEFAULT FALSE;
+ALTER TABLE instagram_accounts ADD COLUMN IF NOT EXISTS handle_verified_at TIMESTAMP;
+
+-- Case-insensitive unique email. Partial, so the many existing OAuth rows with a
+-- NULL email do not collide with each other (in Postgres NULL != NULL for unique
+-- purposes, but being explicit here documents the intent and keeps the index small).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_email_lower
+  ON instagram_accounts (LOWER(email)) WHERE email IS NOT NULL;
 `;
 
 // Idempotent additive migration — safe to call on every server boot.
