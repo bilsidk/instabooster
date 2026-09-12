@@ -40,6 +40,8 @@ async function refreshToken(accountId) {
         grant_type: 'ig_refresh_token',
         access_token: token,
       },
+      timeout: IG_TIMEOUT_MS,
+      family: 4,
     });
     const newExpiry = new Date(Date.now() + (data.expires_in || 60 * 24 * 3600) * 1000);
     await pool.query(
@@ -170,6 +172,8 @@ async function fetchUserPosts(instagramUserId, accessToken) {
         fields: 'id,media_type,thumbnail_url,media_url,permalink,caption,timestamp',
         limit: 50,
       },
+      timeout: IG_TIMEOUT_MS,
+      family: 4,
     });
     return data.data || [];
   } catch (err) {
@@ -233,7 +237,21 @@ async function exchangeCodeForToken(code) {
     const { data } = await axios.post(
       'https://api.instagram.com/oauth/access_token',
       params.toString(),
-      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+      {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        // family:4 and a timeout, like every other Instagram call in this file.
+        // This function was the ONE that never got them, and it is the only one
+        // hitting api.instagram.com rather than graph.instagram.com -- so the
+        // earlier IPv4 fix silently skipped it.
+        //
+        // This host has an AAAA record, the server has no IPv6 route, and Node
+        // prefers IPv6. The connection hangs and axios reports an error with NO
+        // response body, which logs as error:"" -- indistinguishable from a bad
+        // secret unless you test the transport. Verified on the server:
+        // curl -6 -> 000, curl -4 -> 405.
+        timeout: IG_TIMEOUT_MS,
+        family: 4,
+      }
     );
     return { accessToken: data.access_token, expiresIn: data.expires_in };
   } catch (err) {
@@ -260,6 +278,9 @@ async function getLongLivedToken(shortLivedToken) {
         client_secret: process.env.INSTAGRAM_APP_SECRET,
         access_token: shortLivedToken,
       },
+      // Every outbound Instagram call needs these; see exchangeCodeForToken.
+      timeout: IG_TIMEOUT_MS,
+      family: 4,
     });
     return { accessToken: data.access_token, expiresIn: data.expires_in };
   } catch (err) {
@@ -278,6 +299,8 @@ async function getInstagramUserInfo(accessToken) {
         // regardless of what the account actually was.
         fields: 'id,username,name,account_type,profile_picture_url',
       },
+      timeout: IG_TIMEOUT_MS,
+      family: 4,
     });
     return {
       instagramUserId: data.id,
