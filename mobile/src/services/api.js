@@ -1,15 +1,38 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Config from 'react-native-config';
 
+/**
+ * The device id. Since passwordless sign-in landed this is an IDENTITY, not just
+ * an anti-cheat hint — the server derives the account key from it — so it has to
+ * be unguessable and it has to persist.
+ *
+ * Math.random() was fine when this only fed device clustering. It is not fine for
+ * an identity: it is not cryptographic, and two installs seeded closely together
+ * can collide. getRandomValues comes from react-native-get-random-values, imported
+ * at the top of index.js so the polyfill is installed before anything reads it.
+ *
+ * Length is 40 hex chars: comfortably past the server's 16-char minimum, and short
+ * enough to sit in a header without thought.
+ */
 export async function getDeviceId() {
-  try {
-    let id = await AsyncStorage.getItem('_device_id');
-    if (!id) {
-      id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      await AsyncStorage.setItem('_device_id', id);
-    }
-    return id;
-  } catch { return null; }
+  let id = await AsyncStorage.getItem('_device_id');
+  if (id) return id;
+
+  const bytes = new Uint8Array(20);
+  if (global.crypto && typeof global.crypto.getRandomValues === 'function') {
+    global.crypto.getRandomValues(bytes);
+  } else {
+    // Fallback only — a build without the polyfill should still work rather than
+    // hard-fail, and this is still 160 bits of Math.random rather than one call.
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+  // Deliberately NOT wrapped in try/catch. If storage fails, the id would change on
+  // every launch and the user would silently get a NEW ACCOUNT each time, losing
+  // their coins with no error shown. Failing loudly is much better than that.
+  await AsyncStorage.setItem('_device_id', id);
+  return id;
 }
 
 
@@ -55,6 +78,13 @@ export const api = {
 
   getMyPosts: () => request('GET', '/accounts/posts'),
   disconnectInstagram: () => request('POST', '/accounts/disconnect'),
+
+  // Passwordless sign-in. Creates the account on first call, returns a token on
+  // every call, so the app never shows a login screen.
+  deviceSignIn: async (referral_code) => {
+    const device_id = await getDeviceId();
+    return request('POST', '/auth/device', { device_id, referral_code });
+  },
 
   getTasks: (type) => request('GET', `/tasks${type ? `?type=${encodeURIComponent(type)}` : ''}`),
   getMyTasks: () => request('GET', '/tasks/my'),

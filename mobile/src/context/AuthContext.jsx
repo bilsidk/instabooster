@@ -63,11 +63,27 @@ export function AuthProvider({ children }) {
           setToken(saved);
           const data = await api.getMe();
           setUser(data.user);
+        } else {
+          // No token: sign in passwordlessly rather than showing a login screen.
+          // Instagram OAuth only ever worked for TESTERS (both scopes sit at
+          // Standard access), so for a real user a login screen is a dead end.
+          // The server creates the account on first call from the device id.
+          const res = await api.deviceSignIn();
+          if (res?.token) {
+            await AsyncStorage.setItem('token', res.token);
+            setToken(res.token);
+            setUser(res.user);
+          }
         }
-      } catch {
-        await AsyncStorage.removeItem('token');
-        setToken(null);
-        setUser(null);
+      } catch (err) {
+        // A failure here leaves the app on the fallback screen rather than a blank
+        // one. Deliberately does NOT clear a token that may still be valid — a
+        // transient network error at launch must not sign the user out and, with
+        // passwordless accounts, signing out is effectively losing the account.
+        // Swallowed, not rethrown: this runs in an async IIFE, so a throw here is
+        // an unhandled rejection that no one catches. The app falls through to the
+        // fallback screen, which is the intended behaviour.
+        console.warn('[Auth] bootstrap failed:', err?.message || err);
       } finally {
         setLoading(false);
       }
