@@ -75,6 +75,35 @@ function validateDeviceId(deviceId) {
   return d;
 }
 
+/**
+ * Validate Android's ANDROID_ID.
+ *
+ * Why a hardware id at all: the random device id lives in app storage, so clearing
+ * app data or reinstalling minted a brand-new account — observed on the test phone,
+ * which produced accounts 20 and then 31. ANDROID_ID survives both (on Android 8+
+ * it is scoped to device + user + app signing key), so one phone is one account.
+ *
+ * Returns the normalised id, or null when absent/unusable. Never throws: the web
+ * has no hardware id and must keep working on the random id alone.
+ *
+ * 9774d56d682e549c is a known constant shipped by a batch of old devices and the
+ * Android 2.2 emulator — thousands of phones share it, so it identifies nobody.
+ */
+const BROKEN_ANDROID_IDS = new Set(['9774d56d682e549c', '0000000000000000']);
+
+function validateHardwareId(hwId) {
+  if (typeof hwId !== 'string') return null;
+  const h = hwId.trim().toLowerCase();
+  if (!/^[0-9a-f]{16}$/.test(h)) return null;
+  if (BROKEN_ANDROID_IDS.has(h)) return null;
+  return h;
+}
+
+/** Account key for a hardware id. Namespaced so it can never equal a random-id key. */
+function deriveHardwareKey(hwId) {
+  return deriveAccountKey('hw:' + hwId);
+}
+
 function signToken(accountId) {
   return jwt.sign({ userId: accountId }, process.env.JWT_SECRET,
     { algorithm: 'HS256', expiresIn: TOKEN_TTL });
@@ -95,5 +124,6 @@ function shouldGrantWelcomeBonus() {
 }
 
 module.exports = {
-  deriveAccountKey, validateDeviceId, signToken, shouldGrantWelcomeBonus, authError,
+  deriveAccountKey, deriveHardwareKey, validateDeviceId, validateHardwareId,
+  signToken, shouldGrantWelcomeBonus, authError,
 };

@@ -42,13 +42,17 @@ async function _upsertAccount(userInfo, accessToken, expiresIn, deviceId, referr
     `INSERT INTO instagram_accounts
        (instagram_user_id, username, account_type, profile_pic_url, access_token, refresh_token, token_expiry, coins)
      VALUES ($1, $2, $3, $4, $5, $5, $6, $7)
-     ON CONFLICT (instagram_user_id) DO UPDATE SET
-       username        = EXCLUDED.username,
+     ON CONFLICT (instagram_user_id) DO UPDATE SET ${opts.preserveProfile
+       // Device accounts: a no-op update, purely to get RETURNING. The username
+       // here is a placeholder, and once the WebView binds the real Instagram
+       // handle, overwriting it on the next launch would silently unbind it.
+       ? 'instagram_user_id = EXCLUDED.instagram_user_id'
+       : `username        = EXCLUDED.username,
        account_type    = EXCLUDED.account_type,
        profile_pic_url = EXCLUDED.profile_pic_url,
        access_token    = EXCLUDED.access_token,
        refresh_token   = EXCLUDED.refresh_token,
-       token_expiry    = EXCLUDED.token_expiry
+       token_expiry    = EXCLUDED.token_expiry`}
      RETURNING id, (xmax = 0) AS is_new`,
     [userInfo.instagramUserId, userInfo.username, userInfo.accountType,
      userInfo.profilePicUrl, accessToken, expiry, startingCoins]
@@ -223,9 +227,39 @@ async function instagramStatus(req, res, next) {
  */
 async function deviceSignIn(req, res, next) {
   try {
-    const { device_id, referral_code } = req.body || {};
+    const { device_id, hw_id, referral_code } = req.body || {};
     const deviceId = deviceAuth.validateDeviceId(device_id);
-    const accountKey = deviceAuth.deriveAccountKey(deviceId);
+    const legacyKey = deviceAuth.deriveAccountKey(deviceId);
+
+    // Prefer the HARDWARE id. The random device id lives in app storage, so
+    // clearing data or reinstalling minted a new account every time. The web has
+    // no hardware id and keeps working on the random one.
+    const hwId = deviceAuth.validateHardwareId(hw_id);
+    const accountKey = hwId ? deviceAuth.deriveHardwareKey(hwId) : legacyKey;
+
+    if (hwId) {
+      // Move an account created before the hardware id existed onto it, so the
+      // upgrade costs nobody their coins. Only when no hardware-keyed account
+      // exists yet — otherwise the hardware account is the real one and wins.
+      const moved = await pool.query(
+        `UPDATE instagram_accounts SET instagram_user_id = $1
+          WHERE instagram_user_id = $2
+            AND NOT EXISTS (SELECT 1 FROM instagram_accounts WHERE instagram_user_id = $1)
+          RETURNING id`, [accountKey, legacyKey]);
+      if (moved.rows.length) {
+        // Carry the ban/bonus memory across. Copied, not moved: the old key stays
+        // banned too, so the legacy path is not a way back in.
+        await pool.query(
+          `INSERT INTO account_history (instagram_user_id, bonus_granted, was_banned, ban_reason, updated_at)
+           SELECT $1, bonus_granted, was_banned, ban_reason, NOW()
+             FROM account_history WHERE instagram_user_id = $2
+           ON CONFLICT (instagram_user_id) DO UPDATE SET
+             bonus_granted = account_history.bonus_granted OR EXCLUDED.bonus_granted,
+             was_banned    = account_history.was_banned    OR EXCLUDED.was_banned,
+             ban_reason    = COALESCE(account_history.ban_reason, EXCLUDED.ban_reason),
+             updated_at    = NOW()`, [accountKey, legacyKey]);
+      }
+    }
 
     // A placeholder handle. The user has not told us their Instagram yet, and
     // pretending otherwise would put an unverified name in front of other users.
@@ -243,8 +277,15 @@ async function deviceSignIn(req, res, next) {
     // assuming a shape — coins in particular depends on bonus logic inside it.
     const accountId = await _upsertAccount(
       userInfo, null, null, deviceId, referral_code,
-      { grantBonus: deviceAuth.shouldGrantWelcomeBonus() }
+      { grantBonus: deviceAuth.shouldGrantWelcomeBonus(), preserveProfile: true }
     );
+
+    // Sticky: once an account has signed in from a phone it stays a phone
+    // account. Clearing it on a later hw-less request would let a modified client
+    // drop the receipt requirement just by omitting hw_id.
+    if (hwId) {
+      await pool.query('UPDATE instagram_accounts SET hw_bound = TRUE WHERE id = $1 AND hw_bound IS NOT TRUE', [accountId]);
+    }
 
     const r = await pool.query(
       'SELECT id, username, coins, handle_verified FROM instagram_accounts WHERE id = $1',

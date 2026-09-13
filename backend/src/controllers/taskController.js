@@ -494,7 +494,8 @@ async function verifyTask(req, res, next) {
     const taskRes = await pool.query(
       `SELECT t.*,
               ts.baseline_count, ts.started_at AS ts_started_at,
-              doer.instagram_user_id AS doer_ig_id, doer.username AS doer_username
+              doer.instagram_user_id AS doer_ig_id, doer.username AS doer_username,
+              doer.hw_bound AS doer_hw_bound, doer.handle_verified AS doer_handle_verified
        FROM tasks t
        LEFT JOIN task_starts ts ON ts.task_id = t.id AND ts.user_id = $2
        LEFT JOIN instagram_accounts doer ON doer.id = $2
@@ -537,6 +538,18 @@ async function verifyTask(req, res, next) {
 
     if (!task.doer_ig_id)
       return res.status(400).json({ error: 'Connect Instagram first' });
+
+    // A phone account (hw_bound) must prove the action with a WebView receipt.
+    // Without this a modified app could send NO receipt and ride the honour
+    // fallback, which is the whole farm the WebView exists to close. The web,
+    // which never sets hw_bound, is honour by design and unaffected.
+    const receiptPresent = req.body && typeof req.body.receipt === 'object' && req.body.receipt;
+    if (task.doer_hw_bound && !receiptPresent) {
+      return res.status(400).json({
+        error: 'Do the action in the in-app browser so we can confirm it.',
+        code: 'RECEIPT_REQUIRED',
+      });
+    }
 
     const mode = await settings.getMode();
     const degraded = mode.mode === 'degraded';

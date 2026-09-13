@@ -211,6 +211,20 @@ ALTER TABLE instagram_accounts ADD COLUMN IF NOT EXISTS handle_verified_at TIMES
 -- Case-insensitive unique email. Partial, so the many existing OAuth rows with a
 -- NULL email do not collide with each other (in Postgres NULL != NULL for unique
 -- purposes, but being explicit here documents the intent and keeps the index small).
+-- ─── One device, one Instagram handle (2026-09-13) ──────────────────────────
+-- hw_bound: this account has signed in with a HARDWARE id, i.e. it is the phone
+-- app. Such an account must present a WebView receipt to be paid, whatever
+-- surface a later request CLAIMS — otherwise a phone account could send a web_
+-- device id at verify time purely to fall back to honour.
+ALTER TABLE instagram_accounts ADD COLUMN IF NOT EXISTS hw_bound BOOLEAN DEFAULT FALSE;
+
+-- One Instagram handle belongs to at most ONE verified account. Partial, so the
+-- placeholder user_xxxx names of unbound accounts never collide, and the OAuth
+-- accounts (whose usernames came from Meta, handle_verified false) are untouched.
+-- Observed need: one app account acted as both benaoun.bilel and bils.test.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_verified_handle
+  ON instagram_accounts (LOWER(username)) WHERE handle_verified = TRUE;
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_email_lower
   ON instagram_accounts (LOWER(email)) WHERE email IS NOT NULL;
 `;
