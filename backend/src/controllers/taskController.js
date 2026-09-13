@@ -53,8 +53,10 @@ const TASK_COMPONENTS = {
   full: ['follow', 'like', 'comment'],
 };
 
+// Checked BEFORE the positive pattern. "Unfollow" contains "Follow", so an undo
+// would otherwise satisfy RECEIPT_OP_RE and read as a completed action.
 const RECEIPT_OP_NEGATIVE_RE =
-  /(UnlikeMutation|UnfollowMutation|DeleteComment|CommentDelete)/i;
+  /(Unlike|Unfollow|DeleteComment|CommentDelete)/i;
 
 // A receipt must belong to the session it is submitted with. Older than this and
 // it is a replay of a real observation, which is the forgery worth blocking.

@@ -77,8 +77,17 @@ const SIGNALS = {
 const GRAPHQL_OPS = {
   like:    { positive: [/PolarisLikeMediaXIGLikeMutation/i],
              negative: [/PolarisLikeMediaXIGUnlikeMutation/i] },
-  follow:  { positive: [/PolarisFollowMutation/i, /FollowUserMutation/i, /XIGFollowMutation/i],
-             negative: [/PolarisUnfollowMutation/i, /UnfollowUserMutation/i] },
+  // OBSERVED 2026-09-13: usePolarisFollowMutation. The guess below was
+  // PolarisFollowMutation and matched only because the pattern is unanchored —
+  // the real name carries a `use` prefix, like the like mutation. Luck, not
+  // design, so it is recorded explicitly now.
+  //
+  // Unfollow must be checked BEFORE follow and is listed as a negative: the
+  // string "usePolarisUnfollowMutation" does not contain "usePolarisFollow", but
+  // a looser future pattern could, and an undo must never read as completion.
+  follow:  { positive: [/usePolarisFollowMutation/i, /PolarisFollowMutation/i,
+                        /FollowUserMutation/i, /XIGFollowMutation/i],
+             negative: [/Unfollow/i] },
   // OBSERVED on a real device 2026-09-13: PolarisPostCommentInputRevampedMutation.
   // My guesses (PolarisCommentMutation, XIGCommentMutation, AddCommentMutation)
   // were all wrong — "InputRevamped" is not a name anyone would predict, which is
