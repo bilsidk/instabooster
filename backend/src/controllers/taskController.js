@@ -37,6 +37,22 @@ const RECEIPT_OP_RE =
 
 // Undo operations. A receipt reporting one of these is the client telling us the
 // action was REVERSED, which must never be accepted as completion.
+/**
+ * The component actions each task type requires.
+ *
+ * A combo pays for ALL of them. Enforced on the SERVER because the client cannot
+ * police itself: the first real payout gave 14 coins for a like on a like_comment
+ * task — half the work at full price — and a modified client would do that
+ * deliberately.
+ */
+const TASK_COMPONENTS = {
+  follow: ['follow'],
+  like: ['like'],
+  comment: ['comment'],
+  like_comment: ['like', 'comment'],
+  full: ['follow', 'like', 'comment'],
+};
+
 const RECEIPT_OP_NEGATIVE_RE =
   /(UnlikeMutation|UnfollowMutation|DeleteCommentMutation)/i;
 
@@ -573,6 +589,14 @@ async function verifyTask(req, res, next) {
       const opOk = isGraphql
         ? (RECEIPT_OP_RE.test(op) && !RECEIPT_OP_NEGATIVE_RE.test(op))
         : true;
+
+      // A combo must show EVERY component it pays for. Missing components are
+      // treated as an incomplete task, not a forged receipt: the honest case is a
+      // user who liked and has not commented yet.
+      const required = TASK_COMPONENTS[task.task_type] || [];
+      const claimed = Array.isArray(receipt.components) ? receipt.components : [];
+      const missing = required.filter((c) => !claimed.includes(c));
+      const componentsOk = !isGraphql || missing.length === 0;
       const statusOk = Number.isInteger(receipt.status)
         && receipt.status >= 200 && receipt.status < 300;
       const freshOk = (() => {
@@ -583,6 +607,17 @@ async function verifyTask(req, res, next) {
         // little clock skew either way; rejecting future timestamps outright.
         return age >= -RECEIPT_SKEW_MS && age <= RECEIPT_MAX_AGE_MS;
       })();
+
+      // Incomplete combo: reject with a message naming what is missing, rather
+      // than silently falling through to honour and paying anyway.
+      if (receipt.ok === true && endpointOk && opOk && statusOk && freshOk && !componentsOk) {
+        return res.status(400).json({
+          verified: false,
+          error: `Not finished yet — still need: ${missing.join(', ')}.`,
+          code: 'INCOMPLETE_TASK',
+          missing,
+        });
+      }
 
       if (receipt.ok === true && !(endpointOk && opOk && statusOk && freshOk)) {
         logger.warn('Malformed webview receipt rejected', {

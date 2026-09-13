@@ -17,7 +17,7 @@ import { WebView } from 'react-native-webview';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
 import { useI18n } from '../context/I18nContext';
 import { colors } from '../theme';
-import { buildInjectedJS, parseMessage, buildReceipt } from '../services/webviewReceipt';
+import { buildInjectedJS, parseMessage, buildReceipt, componentsFor } from '../services/webviewReceipt';
 
 export default function ActionWebViewScreen({ route, navigation }) {
   const { url, taskType } = route.params;
@@ -30,6 +30,8 @@ export default function ActionWebViewScreen({ route, navigation }) {
   // read this, and neither can see a state update that has not re-rendered yet.
   const observedRef = useRef(null);
   const deliveredRef = useRef(false);
+  // Component actions observed so far, e.g. {'like','comment'} for a combo.
+  const seenRef = useRef(new Set());
 
   // debug:true in DEV so a failed verification leaves evidence in logcat rather
   // than silently producing a null receipt with nothing to inspect.
@@ -113,9 +115,15 @@ export default function ActionWebViewScreen({ route, navigation }) {
     // the action failed.
     if (observedRef.current && observedRef.current.ok && !obs.ok) return;
 
-    if (__DEV__) console.log('[WV-MATCH]', obs.ok ? 'OK' : 'REFUSED', obs.status, obs.url);
-    observedRef.current = obs;
-    setObserved(obs);
+    if (__DEV__) console.log('[WV-MATCH]', obs.ok ? 'OK' : 'REFUSED', obs.status, obs.component || obs.url);
+
+    // Accumulate components across the whole session. A combo needs ALL of them:
+    // accepting the first one paid 14 coins for a like on a like_comment task,
+    // which is half the work at full price.
+    if (obs.ok && obs.component) seenRef.current.add(obs.component);
+
+    observedRef.current = { ...obs, components: Array.from(seenRef.current) };
+    setObserved(observedRef.current);
   };
 
   const finish = () => {
@@ -175,9 +183,16 @@ export default function ActionWebViewScreen({ route, navigation }) {
 
       <View style={styles.bar}>
         <Text style={[styles.statusText, observed?.ok && styles.statusOk]} numberOfLines={1}>
-          {observed?.ok
-            ? t('webview.detected')
-            : t('webview.waiting')}
+          {(() => {
+            const need = componentsFor(taskType);
+            const have = observed?.components || [];
+            if (!observed?.ok) return t('webview.waiting');
+            const missing = need.filter((n) => !have.includes(n));
+            // Name what is still missing rather than a bare tick — a user who
+            // liked a like_comment task must know a comment is still required.
+            return missing.length ? `${have.join(' + ')} ✓ — still need: ${missing.join(', ')}`
+                                  : t('webview.detected');
+          })()}
         </Text>
         <TouchableOpacity style={styles.doneBtn} onPress={finish}>
           <Text style={styles.doneText}>{t('webview.done')}</Text>

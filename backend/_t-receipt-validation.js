@@ -80,5 +80,29 @@ check('stale GraphQL receipt still rejected',
 check('legacy REST receipt needs no op',
   accepts({ endpoint: '/api/v1/friendships/create/1234', status: 200, observed_at: now() }), true);
 
+
+// ── Combo completeness ─────────────────────────────────────────────────────
+// The bug the user caught on the first real payout: a like_comment task paid its
+// full 14 coins for a bare like. Half the work, full price.
+// Mirrors TASK_COMPONENTS in taskController. Inlined rather than parsed out of
+// the source: extracting it with a regex was itself a source of breakage.
+const TASK_COMPONENTS = {
+  follow: ['follow'], like: ['like'], comment: ['comment'],
+  like_comment: ['like', 'comment'], full: ['follow', 'like', 'comment'],
+};
+const complete = (taskType, claimed) => {
+  const required = TASK_COMPONENTS[taskType] || [];
+  return required.filter((c) => !claimed.includes(c)).length === 0;
+};
+
+check('like_comment with ONLY a like is INCOMPLETE', complete('like_comment', ['like']), false);
+check('like_comment with ONLY a comment is INCOMPLETE', complete('like_comment', ['comment']), false);
+check('like_comment with BOTH is complete', complete('like_comment', ['like', 'comment']), true);
+check('full needs all three', complete('full', ['like', 'comment']), false);
+check('full with all three is complete', complete('full', ['follow', 'like', 'comment']), true);
+check('a plain like task needs only a like', complete('like', ['like']), true);
+check('a plain like task with no components is incomplete', complete('like', []), false);
+check('extra components do not break completeness', complete('like', ['like', 'comment']), true);
+
 console.log(fail ? `\n${fail} FAILURE(S)` : '\nALL RECEIPT VALIDATION CHECKS PASSED');
 process.exit(fail ? 1 : 0);

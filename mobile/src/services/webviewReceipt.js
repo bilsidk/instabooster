@@ -85,6 +85,19 @@ const GRAPHQL_OPS = {
 
 // Combo task types verify through their strongest component, mirroring the API
 // path this replaces: like_comment and full were always anchored on the comment.
+/**
+ * The component actions a task actually requires.
+ *
+ * A combo is not satisfied by one of its parts: like_comment pays 14 coins for a
+ * like AND a comment, and accepting either alone pays full price for half the
+ * work. Used to decide completeness; TYPE_ALIASES below still names which single
+ * component is the verification ANCHOR.
+ */
+const COMPONENTS = {
+  like_comment: ['like', 'comment'],
+  full: ['follow', 'like', 'comment'],
+};
+
 const TYPE_ALIASES = {
   like_comment: 'comment',
   full: 'comment',
@@ -341,14 +354,14 @@ export function parseMessage(raw, taskType) {
   // Decided on the OPERATION NAME, never the URL — every action is
   // POST /api/graphql, so the URL is identical for a like and a page load.
   if (op) {
-    // A COMBO must accept any action it contains. like_comment aliased to
-    // 'comment' only, so a real like on a like_comment task matched nothing and
-    // the receipt came back null — observed on a device after the operation was
-    // correctly intercepted. The anchor alias is still right for PATTERNS (which
-    // component is verified), but wrong for deciding whether an action counts.
-    const keys = taskType === 'like_comment' ? ['like', 'comment']
-      : taskType === 'full' ? ['follow', 'like', 'comment']
-      : [TYPE_ALIASES[taskType] || taskType];
+    // Which component actions does this task require?
+    //
+    // A combo requires ALL of them. An earlier version accepted ANY component,
+    // which meant a bare like satisfied a like_comment task and paid the full 14
+    // coins for half the work — caught by the user on the very first real payout.
+    // parseMessage reports WHICH component it saw; requiring the full set is the
+    // caller's job, since only it can accumulate observations over time.
+    const keys = COMPONENTS[taskType] || [TYPE_ALIASES[taskType] || taskType];
 
     const rules = {
       positive: keys.flatMap((k) => (GRAPHQL_OPS[k] ? GRAPHQL_OPS[k].positive : [])),
@@ -363,9 +376,14 @@ export function parseMessage(raw, taskType) {
     if (rules.negative.some((r) => r.test(op))) {
       return { ok: false, url: msg.url, status, op };
     }
+    // Which component did this operation satisfy? The caller needs this to know
+    // when a combo is COMPLETE, not merely started.
+    const component = keys.find((k) => GRAPHQL_OPS[k]
+      && GRAPHQL_OPS[k].positive.some((r) => r.test(op))) || null;
+
     if (rules.positive.some((r) => r.test(op))) {
       // A mutation that FAILED is not a completed action.
-      if (status >= 200 && status < 300) return { ok: true, url: msg.url, status, op };
+      if (status >= 200 && status < 300) return { ok: true, url: msg.url, status, op, component };
       if (status >= 400 && status < 500 && status !== 429) {
         return { ok: false, url: msg.url, status, op };
       }
@@ -401,9 +419,21 @@ export function buildReceipt(observation) {
     // it, and a sudden collapse in receipts carrying a given op is the signal that
     // Instagram renamed it and the patterns need updating.
     op: observation.op || null,
+    // Every component action observed in this session. The server checks this
+    // against what the task requires: a combo paying full price for one of its
+    // two actions is exactly the bug this field exists to prevent.
+    components: observation.components || (observation.component ? [observation.component] : []),
     status: observation.status || null,
     observed_at: new Date().toISOString(),
   };
 }
 
-export default { buildInjectedJS, parseMessage, parseViewer, buildReceipt, SIGNALS, patternsFor };
+/** What a task requires, for callers deciding whether a combo is complete. */
+export function componentsFor(taskType) {
+  return COMPONENTS[taskType] || [TYPE_ALIASES[taskType] || taskType];
+}
+
+export default {
+  buildInjectedJS, parseMessage, parseViewer, buildReceipt,
+  componentsFor, SIGNALS, patternsFor,
+};

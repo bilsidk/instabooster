@@ -53,6 +53,13 @@ check('a like op does not satisfy a COMMENT task',
 // mapped like_comment to comment-only, and a real like produced a null receipt.
 check('like_comment ACCEPTS a like op (it contains one)',
   okOf(parseMessage(gql('usePolarisLikeMediaXIGLikeMutation', 200), 'like_comment')), true);
+// ...but it must say WHICH component, so the caller knows the combo is only
+// half done. Accepting a like as a finished like_comment paid 14 coins for half
+// the work on the very first real payout.
+check('a like on like_comment reports component=like, NOT completion',
+  parseMessage(gql('usePolarisLikeMediaXIGLikeMutation', 200), 'like_comment').component, 'like');
+check('a plain like task reports component=like',
+  parseMessage(gql('usePolarisLikeMediaXIGLikeMutation', 200), 'like').component, 'like');
 check('like_comment still rejects an unlike',
   okOf(parseMessage(gql('usePolarisLikeMediaXIGUnlikeMutation', 200), 'like_comment')), false);
 check('full accepts a like op too',
