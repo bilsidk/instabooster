@@ -105,7 +105,7 @@ export default function ActionWebViewScreen({ route, navigation }) {
       }
     } catch (_) {}
 
-    const obs = parseMessage(event.nativeEvent.data);
+    const obs = parseMessage(event.nativeEvent.data, taskType);
     if (!obs) return; // inconclusive — keep watching, never downgrade a good one
 
     // A later failure must not overwrite an earlier success: Instagram fires
@@ -152,6 +152,13 @@ export default function ActionWebViewScreen({ route, navigation }) {
         // Instagram serves a different (and far more automatable) page to desktop
         // user agents; the mobile web app is what a phone should get.
         userAgent="Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+        // Never serve a cached page. Android's WebView defaults to LOAD_DEFAULT,
+        // which happily returns a cached response — so the post rendered with a
+        // like the user had ALREADY REMOVED in the Instagram app. That is not
+        // cosmetic: a stale page means the user sees the wrong state, re-taps to
+        // "fix" it, and fires the opposite mutation from the one the task needs.
+        cacheEnabled={false}
+        cacheMode="LOAD_NO_CACHE"
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
         domStorageEnabled

@@ -212,10 +212,10 @@ export function buildInjectedJS(taskType, opts = {}) {
     if (++tries > 20 || window.__igViewerSent) clearInterval(viewerTimer);
   }, 1000);
 
-  function report(url, status) {
+  function report(url, status, op) {
     try {
       window.ReactNativeWebView.postMessage(JSON.stringify({
-        __ig: true, url: String(url).slice(0, 300), status: status
+        __ig: true, url: String(url).slice(0, 300), status: status, op: op || null
       }));
     } catch (e) {}
   }
@@ -232,31 +232,14 @@ export function buildInjectedJS(taskType, opts = {}) {
    * Filtered to plausible ACTION requests. Instagram fires hundreds of asset and
    * telemetry calls per page and reporting all of them buries the signal.
    */
-  function reportUnmatched(url, status) {
+  function reportUnmatched(url, status, op) {
     if (!window.__igDebug) return;
     try {
-      // Count EVERY call, before any filtering. The hooks report hooked:true yet
-      // nothing arrives, so we must distinguish "the hook is never invoked" (the
-      // page uses a transport we did not wrap) from "invoked but filtered out".
       window.__igSeen = (window.__igSeen || 0) + 1;
       var u = String(url);
-      // Built with RegExp(), NOT literals. This whole script lives in a TEMPLATE
-      // LITERAL, where a backslash is consumed by the template before the browser
-      // ever sees it: /\/(api)\//i collapsed to //(api)//i, which JavaScript
-      // reads as a COMMENT. That broke the entire script, so window.__igHooked was
-      // never set and NOTHING was ever intercepted. RegExp() with a doubled
-      // backslash survives the template intact.
-      // The /api|graphql|web/ filter used to sit here and discarded ALL 20
-      // intercepted requests: the counters proved the hook fires (xhr=20,
-      // seen=20) while nothing was ever reported, so the FILTER was hiding the
-      // evidence, not the hook. Instagram's endpoints may contain none of those
-      // segments, so report everything that is not a static asset.
-      // NO filtering at all while diagnosing. seen kept incrementing to 20 while
-      // zero misses arrived, so the asset filter was swallowing every request
-      // too. Report the raw URL and decide what is noise from real data.
       if (u.length < 4) return;
       window.ReactNativeWebView.postMessage(JSON.stringify({
-        __igMiss: true, url: u.slice(0, 300), status: status
+        __igMiss: true, url: u.slice(0, 300), status: status, op: op || null
       }));
     } catch (e) {}
   }
@@ -285,25 +268,29 @@ export function buildInjectedJS(taskType, opts = {}) {
   };
   XMLHttpRequest.prototype.send = function () {
     var xhr = this;
-    // Capture the POST BODY. Every Instagram action is now POST /api/graphql, so
-    // the URL cannot tell a like from a page load — the operation name and its
-    // variables live in the body. Truncated hard: these bodies carry session
-    // tokens (fb_dtsg, csrf) that must never leave the device, and we only need
-    // the operation name.
+    // Read the GraphQL operation name out of the POST body.
+    //
+    // Every Instagram action is POST /api/graphql, so the URL cannot tell a like
+    // from a page load — fb_api_req_friendly_name in the body is what identifies
+    // it. Observed on a real device: usePolarisLikeMediaXIGLikeMutation.
+    //
+    // ONLY the operation name and doc_id are read. These bodies also carry fb_dtsg
+    // and csrf session tokens, which must never leave the device.
     try {
       var b = arguments[0];
-      if (typeof b === 'string' && window.__igDebug) {
+      if (typeof b === 'string') {
         var opName = b.match(new RegExp('fb_api_req_friendly_name=([A-Za-z0-9_]+)'));
+        if (opName) xhr.__igOp = opName[1];
         var docId = b.match(new RegExp('doc_id=([0-9]+)'));
-        if (opName || docId) {
-          xhr.__igOp = (opName ? opName[1] : '') + (docId ? ' doc:' + docId[1] : '');
-        }
+        if (docId) xhr.__igDoc = docId[1];
       }
     } catch (e) {}
     var hit = matches(xhr.__igUrl);
     xhr.addEventListener('loadend', function () {
-      if (hit) report(xhr.__igUrl, xhr.status);
-      else reportUnmatched(xhr.__igUrl + (xhr.__igOp ? '  [' + xhr.__igOp + ']' : ''), xhr.status);
+      // Report when the URL matched a legacy pattern OR the body carried an
+      // operation name — the GraphQL path has no distinguishing URL at all.
+      if (hit || xhr.__igOp) report(xhr.__igUrl, xhr.status, xhr.__igOp);
+      else reportUnmatched(xhr.__igUrl, xhr.status, null);
     });
     return origSend.apply(this, arguments);
   };
@@ -342,19 +329,60 @@ export function parseViewer(raw) {
   return { username: u, igId: typeof msg.igId === 'string' ? msg.igId.slice(0, 32) : '', src: msg.src || null };
 }
 
-export function parseMessage(raw) {
+export function parseMessage(raw, taskType) {
   let msg;
   try { msg = JSON.parse(raw); } catch (_) { return null; }
   if (!msg || msg.__ig !== true) return null;
 
   const status = Number(msg.status);
+  const op = typeof msg.op === 'string' ? msg.op : null;
 
-  if (status >= 200 && status < 300) return { ok: true, url: msg.url, status };
+  // ── GraphQL: the only path Instagram's web client actually uses ────────────
+  // Decided on the OPERATION NAME, never the URL — every action is
+  // POST /api/graphql, so the URL is identical for a like and a page load.
+  if (op) {
+    // A COMBO must accept any action it contains. like_comment aliased to
+    // 'comment' only, so a real like on a like_comment task matched nothing and
+    // the receipt came back null — observed on a device after the operation was
+    // correctly intercepted. The anchor alias is still right for PATTERNS (which
+    // component is verified), but wrong for deciding whether an action counts.
+    const keys = taskType === 'like_comment' ? ['like', 'comment']
+      : taskType === 'full' ? ['follow', 'like', 'comment']
+      : [TYPE_ALIASES[taskType] || taskType];
 
-  // 4xx: Instagram refused. Note 429 is excluded deliberately — a rate limit means
+    const rules = {
+      positive: keys.flatMap((k) => (GRAPHQL_OPS[k] ? GRAPHQL_OPS[k].positive : [])),
+      negative: keys.flatMap((k) => (GRAPHQL_OPS[k] ? GRAPHQL_OPS[k].negative : [])),
+    };
+    if (!rules.positive.length) return null;   // unknown task type: inconclusive
+
+    // The negative check comes FIRST and deliberately so. Unlike/unfollow names
+    // contain the positive name as a substring (…XIGUnlikeMutation contains
+    // …XIGLikeMutation is false, but looser patterns elsewhere could), and more
+    // importantly an undo is a confident "not done", not an absence of evidence.
+    if (rules.negative.some((r) => r.test(op))) {
+      return { ok: false, url: msg.url, status, op };
+    }
+    if (rules.positive.some((r) => r.test(op))) {
+      // A mutation that FAILED is not a completed action.
+      if (status >= 200 && status < 300) return { ok: true, url: msg.url, status, op };
+      if (status >= 400 && status < 500 && status !== 429) {
+        return { ok: false, url: msg.url, status, op };
+      }
+      return null;                          // 429/5xx: inconclusive, never a denial
+    }
+    return null;                            // some other GraphQL call: not our action
+  }
+
+  // ── Legacy REST fallback ──────────────────────────────────────────────────
+  // These endpoints were not observed on the current web client, but cost
+  // nothing to keep: an older webview or a regional build may still use them.
+  if (status >= 200 && status < 300) return { ok: true, url: msg.url, status, op: null };
+
+  // 4xx: Instagram refused. 429 excluded deliberately — a rate limit means
   // "not right now", not "you did not do it".
   if (status >= 400 && status < 500 && status !== 429) {
-    return { ok: false, url: msg.url, status };
+    return { ok: false, url: msg.url, status, op: null };
   }
 
   return null;
@@ -369,6 +397,10 @@ export function buildReceipt(observation) {
     // in receipts carrying a given endpoint shape is the signal that Instagram
     // changed it and the patterns above need updating.
     endpoint: observation.url ? String(observation.url).split('?')[0].slice(0, 200) : null,
+    // The GraphQL operation name that produced this receipt. The server validates
+    // it, and a sudden collapse in receipts carrying a given op is the signal that
+    // Instagram renamed it and the patterns need updating.
+    op: observation.op || null,
     status: observation.status || null,
     observed_at: new Date().toISOString(),
   };

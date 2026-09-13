@@ -17,7 +17,28 @@ const logger = require('../utils/logger');
  * falls back. Watch for that rather than assuming this is maintenance-free.
  */
 const RECEIPT_ENDPOINT_RE =
-  /(friendships\/\d+\/follow|friendships\/create\/\d+|likes\/\d+\/like|media\/\d+\/like|comments\/\d+\/add|media\/\d+\/comment)/i;
+  /(friendships\/\d+\/follow|friendships\/create\/\d+|likes\/\d+\/like|media\/\d+\/like|comments\/\d+\/add|media\/\d+\/comment|\/api\/graphql|\/graphql\/query)/i;
+
+/**
+ * GraphQL operation names the client may legitimately report.
+ *
+ * Instagram's web client performs every action as POST /api/graphql, so the
+ * endpoint alone carries no information — the operation name does. A receipt
+ * claiming /api/graphql MUST therefore also carry a recognised op, or the
+ * endpoint check would be satisfied by any page load.
+ *
+ * Observed on a real device 2026-09-13:
+ *   usePolarisLikeMediaXIGLikeMutation   (like)
+ * Follow and comment names are still unobserved and these patterns are
+ * deliberately loose; tighten them once captured.
+ */
+const RECEIPT_OP_RE =
+  /(LikeMediaXIGLikeMutation|PolarisFollowMutation|FollowUserMutation|XIGFollowMutation|PolarisCommentMutation|XIGCommentMutation|AddCommentMutation)/i;
+
+// Undo operations. A receipt reporting one of these is the client telling us the
+// action was REVERSED, which must never be accepted as completion.
+const RECEIPT_OP_NEGATIVE_RE =
+  /(UnlikeMutation|UnfollowMutation|DeleteCommentMutation)/i;
 
 // A receipt must belong to the session it is submitted with. Older than this and
 // it is a replay of a real observation, which is the forgery worth blocking.
@@ -543,6 +564,15 @@ async function verifyTask(req, res, next) {
       // rejection here is a high-confidence abuse signal worth recording.
       const endpointOk = typeof receipt.endpoint === 'string'
         && RECEIPT_ENDPOINT_RE.test(receipt.endpoint);
+
+      // A GraphQL endpoint proves nothing on its own — every page load hits it.
+      // Such a receipt must carry a recognised operation name, and must NOT carry
+      // an undo. Without this, /api/graphql would be a free pass.
+      const isGraphql = typeof receipt.endpoint === 'string' && /graphql/i.test(receipt.endpoint);
+      const op = typeof receipt.op === 'string' ? receipt.op : '';
+      const opOk = isGraphql
+        ? (RECEIPT_OP_RE.test(op) && !RECEIPT_OP_NEGATIVE_RE.test(op))
+        : true;
       const statusOk = Number.isInteger(receipt.status)
         && receipt.status >= 200 && receipt.status < 300;
       const freshOk = (() => {
@@ -554,10 +584,11 @@ async function verifyTask(req, res, next) {
         return age >= -RECEIPT_SKEW_MS && age <= RECEIPT_MAX_AGE_MS;
       })();
 
-      if (receipt.ok === true && !(endpointOk && statusOk && freshOk)) {
+      if (receipt.ok === true && !(endpointOk && opOk && statusOk && freshOk)) {
         logger.warn('Malformed webview receipt rejected', {
           userId, taskId: task.id,
-          endpointOk, statusOk, freshOk,
+          endpointOk, opOk, statusOk, freshOk,
+          op: op ? op.slice(0, 80) : null,
           endpoint: typeof receipt.endpoint === 'string' ? receipt.endpoint.slice(0, 120) : null,
         });
         // Fall through to the normal verification paths rather than rejecting:

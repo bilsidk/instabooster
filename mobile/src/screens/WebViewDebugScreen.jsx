@@ -46,7 +46,7 @@ export default function WebViewDebugScreen() {
 
     // An action receipt. Log the RAW payload too: if parseMessage returns null we
     // still need to see what the page actually sent, which is the whole point.
-    const parsed = parseMessage(raw);
+    const parsed = parseMessage(raw, taskType);
     let msg;
     try { msg = JSON.parse(raw); } catch (_) { msg = null; }
 
@@ -111,6 +111,13 @@ export default function WebViewDebugScreen() {
         injectedJavaScriptBeforeContentLoaded={buildInjectedJS(taskType, { debug: true })}
         injectedJavaScript={buildInjectedJS(taskType, { debug: true })}
         onMessage={onMessage}
+        // Never serve a cached page. Android's WebView defaults to LOAD_DEFAULT,
+        // which happily returns a cached response — so the post rendered with a
+        // like the user had ALREADY REMOVED in the Instagram app. That is not
+        // cosmetic: a stale page means the user sees the wrong state, re-taps to
+        // "fix" it, and fires the opposite mutation from the one the task needs.
+        cacheEnabled={false}
+        cacheMode="LOAD_NO_CACHE"
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
         domStorageEnabled
