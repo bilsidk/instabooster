@@ -31,7 +31,9 @@ export default function ActionWebViewScreen({ route, navigation }) {
   const observedRef = useRef(null);
   const deliveredRef = useRef(false);
 
-  const injected = buildInjectedJS(taskType);
+  // debug:true in DEV so a failed verification leaves evidence in logcat rather
+  // than silently producing a null receipt with nothing to inspect.
+  const injected = buildInjectedJS(taskType, { debug: __DEV__ });
 
   /**
    * Deliver exactly once, whichever way the screen closes — the Done button,

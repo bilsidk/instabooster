@@ -80,12 +80,14 @@ function patternsFor(taskType) {
  * much smaller security surface: this script runs inside the user's logged-in
  * Instagram session.
  */
-export function buildInjectedJS(taskType) {
+export function buildInjectedJS(taskType, opts = {}) {
   const patterns = patternsFor(taskType).map((r) => r.source);
+  const debug = opts.debug === true;
   return `
 (function () {
   if (window.__igHooked) return;
   window.__igHooked = true;
+  window.__igDebug = ${debug ? 'true' : 'false'};
 
   var PATTERNS = ${JSON.stringify(patterns)}.map(function (s) { return new RegExp(s, 'i'); });
 
@@ -162,15 +164,40 @@ export function buildInjectedJS(taskType) {
     } catch (e) {}
   }
 
+  /**
+   * Report a request that did NOT match any pattern.
+   *
+   * Only sent when window.__igDebug is set (the debug screen sets it). This is
+   * the diagnostic that matters: when Instagram changes an endpoint the patterns
+   * silently stop matching, receipts go null, and every user falls through to
+   * honour with NOTHING logged anywhere. Seeing the requests that fired and were
+   * ignored is the only way to learn the new shape.
+   *
+   * Filtered to plausible ACTION requests. Instagram fires hundreds of asset and
+   * telemetry calls per page and reporting all of them buries the signal.
+   */
+  function reportUnmatched(url, status) {
+    if (!window.__igDebug) return;
+    try {
+      var u = String(url);
+      if (!/\/(api|graphql|web)\//i.test(u)) return;
+      if (/\.(js|css|png|jpg|jpeg|webp|gif|svg|woff2?|mp4)(\?|$)/i.test(u)) return;
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        __igMiss: true, url: u.slice(0, 300), status: status
+      }));
+    } catch (e) {}
+  }
+
   var origFetch = window.fetch;
   if (origFetch) {
     window.fetch = function () {
       var url = (arguments[0] && arguments[0].url) ? arguments[0].url : arguments[0];
       var p = origFetch.apply(this, arguments);
-      if (matches(url)) {
-        p.then(function (r) { report(url, r && r.status); })
-         .catch(function () { report(url, 0); });
-      }
+      var hit = matches(url);
+      p.then(function (r) {
+        if (hit) report(url, r && r.status);
+        else reportUnmatched(url, r && r.status);
+      }).catch(function () { if (hit) report(url, 0); });
       return p;
     };
   }
@@ -183,9 +210,11 @@ export function buildInjectedJS(taskType) {
   };
   XMLHttpRequest.prototype.send = function () {
     var xhr = this;
-    if (matches(xhr.__igUrl)) {
-      xhr.addEventListener('loadend', function () { report(xhr.__igUrl, xhr.status); });
-    }
+    var hit = matches(xhr.__igUrl);
+    xhr.addEventListener('loadend', function () {
+      if (hit) report(xhr.__igUrl, xhr.status);
+      else reportUnmatched(xhr.__igUrl, xhr.status);
+    });
     return origSend.apply(this, arguments);
   };
   true;

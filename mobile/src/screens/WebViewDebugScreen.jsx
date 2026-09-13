@@ -56,6 +56,10 @@ export default function WebViewDebugScreen() {
     } else if (msg && msg.__ig) {
       // Matched a pattern but the status was inconclusive (429, 5xx, 0).
       add({ kind: 'INCONCLUSIVE', text: `${msg.status}  ${msg.url}` });
+    } else if (msg && msg.__igMiss) {
+      // Fired, did NOT match any pattern. This is the entry that teaches us the
+      // new endpoint shape when Instagram changes one.
+      add({ kind: 'MISS', text: `${msg.status}  ${msg.url}` });
     } else {
       add({ kind: 'RAW', text: String(raw).slice(0, 200) });
     }
@@ -97,7 +101,7 @@ export default function WebViewDebugScreen() {
       <WebView
         ref={webRef}
         source={{ uri: url }}
-        injectedJavaScript={buildInjectedJS(taskType)}
+        injectedJavaScript={buildInjectedJS(taskType, { debug: true })}
         onMessage={onMessage}
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
@@ -128,6 +132,7 @@ const STYLE_FOR = {
   'MATCH-REFUSED': { color: '#FF6B6B' },
   'INCONCLUSIVE': { color: '#FFD166' },
   'VIEWER': { color: colors.primary, fontWeight: '700' },
+  'MISS': { color: '#7AA2F7' },
   'RAW': { color: colors.textSecondary },
 };
 
