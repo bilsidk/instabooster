@@ -61,8 +61,29 @@ export function AuthProvider({ children }) {
         const saved = await AsyncStorage.getItem('token');
         if (saved) {
           setToken(saved);
-          const data = await api.getMe();
-          setUser(data.user);
+          try {
+            const data = await api.getMe();
+            setUser(data.user);
+          } catch (err) {
+            // A stored token the server no longer accepts — after a JWT_SECRET
+            // rotation, or once it expires. Without this the app fell through to
+            // the old login screen and the user was simply STUCK, since that
+            // screen only works for Meta testers.
+            //
+            // Re-signing in is safe and lossless: the account key derives from the
+            // device id, not the token, so the SAME account comes back with its
+            // coins. Only genuine auth failures trigger it — a network error must
+            // not discard a token that is still valid.
+            const authFailed = /401|invalid|expired|unauthor/i.test(err?.message || '');
+            if (!authFailed) throw err;
+            await AsyncStorage.removeItem('token');
+            const res = await api.deviceSignIn();
+            if (res?.token) {
+              await AsyncStorage.setItem('token', res.token);
+              setToken(res.token);
+              setUser(res.user);
+            }
+          }
         } else {
           // No token: sign in passwordlessly rather than showing a login screen.
           // Instagram OAuth only ever worked for TESTERS (both scopes sit at

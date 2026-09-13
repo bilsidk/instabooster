@@ -14,6 +14,7 @@ import CreateCampaignScreen from '../screens/CreateCampaignScreen';
 import MyCampaignsScreen from '../screens/MyCampaignsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import AdminScreen from '../screens/AdminScreen';
+import WebViewDebugScreen from '../screens/WebViewDebugScreen';
 import { colors } from '../theme';
 
 const Stack = createNativeStackNavigator();
@@ -58,6 +59,15 @@ function ProfileStack({ t, isAdmin }) {
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: t('profile.title') }} />
       {isAdmin && (
         <Stack.Screen name="Admin" component={AdminScreen} options={{ title: t('admin.title'), headerBackTitle: t('common.back') }} />
+      )}
+      {(isAdmin || __DEV__) && (
+        // Owner-gated in RELEASE, always present in DEV. It shows raw Instagram
+        // request URLs, so a normal user should never reach it — but it is needed
+        // every time Instagram changes an endpoint, not once, so it ships rather
+        // than being a throwaway. __DEV__ is compiled out of release bundles, so
+        // this cannot leak the screen to users.
+        <Stack.Screen name="WebViewDebug" component={WebViewDebugScreen}
+          options={{ title: 'WebView debug', headerBackTitle: t('common.back') }} />
       )}
     </Stack.Navigator>
   );

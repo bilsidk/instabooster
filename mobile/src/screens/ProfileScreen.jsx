@@ -69,10 +69,22 @@ export default function ProfileScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      {user?.role === 'owner' && (
+      {(user?.role === 'owner' || __DEV__) && (
         <View style={styles.section}>
-          <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={() => navigation.navigate('Admin')}>
-            <Text style={styles.menuText}>{t('profile.adminPanel')}</Text>
+          {/* The admin panel stays OWNER-only even in dev — it grants coins and
+              bans accounts, and a dev build pointed at production is still
+              production. Only the read-only debug screen relaxes to __DEV__. */}
+          {user?.role === 'owner' && (
+            <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('Admin')}>
+              <Text style={styles.menuText}>{t('profile.adminPanel')}</Text>
+              <Text style={styles.chevron}>›</Text>
+            </TouchableOpacity>
+          )}
+          {/* Owner-only diagnostic. Deliberately NOT translated: it is a developer
+              tool whose output is raw endpoint URLs, and adding it to 15 locale
+              files would imply it is a user-facing feature. */}
+          <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={() => navigation.navigate('WebViewDebug')}>
+            <Text style={styles.menuText}>WebView debug</Text>
             <Text style={styles.chevron}>›</Text>
           </TouchableOpacity>
         </View>
