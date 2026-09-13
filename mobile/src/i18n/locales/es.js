@@ -15,8 +15,8 @@ export default {
   tabs: { home: "Tareas", grow: "Crecer", profile: "Perfil", admin: "Admin" },
   login: {
     title: "InstaBooster", subtitle: "Haz crecer tu comunidad juntos",
-    signIn: "Iniciar sesión con Instagram",
-    disclaimer: "Conecta tu cuenta de Instagram para empezar",
+    signIn: "Reintentar",
+    disclaimer: "No se pudo conectar al servidor. Comprueba tu conexión.",
     failed: "Error al iniciar sesión"
   },
   feed: {

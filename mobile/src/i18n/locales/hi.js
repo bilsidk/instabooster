@@ -15,8 +15,8 @@ export default {
   tabs: { home: "टास्क", grow: "बढ़ाएं", profile: "प्रोफ़ाइल", admin: "एडमिन" },
   login: {
     title: "InstaBooster", subtitle: "मिलकर अपना समुदाय बढ़ाएं",
-    signIn: "Instagram से साइन इन करें",
-    disclaimer: "कमाई शुरू करने के लिए Instagram अकाउंट कनेक्ट करें",
+    signIn: "पुनः प्रयास करें",
+    disclaimer: "सर्वर से संपर्क नहीं हो सका।",
     failed: "लॉगिन विफल"
   },
   feed: {

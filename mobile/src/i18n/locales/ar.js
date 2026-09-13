@@ -15,8 +15,8 @@ export default {
   tabs: { home: "المهام", grow: "نمو", profile: "الملف", admin: "الإدارة" },
   login: {
     title: "InstaBooster", subtitle: "طوّر مجتمعك معاً",
-    signIn: "تسجيل الدخول بـ Instagram",
-    disclaimer: "ربط حساب إنستجرام لبدء الكسب والنمو",
+    signIn: "أعد المحاولة",
+    disclaimer: "تعذر الاتصال بالخادم. تحقق من اتصالك.",
     failed: "فشل تسجيل الدخول"
   },
   feed: {

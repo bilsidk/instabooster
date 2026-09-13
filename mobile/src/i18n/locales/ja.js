@@ -15,8 +15,8 @@ export default {
   tabs: { home: "タスク", grow: "成長", profile: "プロフィール", admin: "管理" },
   login: {
     title: "InstaBooster", subtitle: "一緒にコミュニティを成長させよう",
-    signIn: "Instagramでサインイン",
-    disclaimer: "コインを稼ぐためInstagramアカウントを連携してください",
+    signIn: "再試行",
+    disclaimer: "サーバーに接続できません。",
     failed: "ログイン失敗"
   },
   feed: {

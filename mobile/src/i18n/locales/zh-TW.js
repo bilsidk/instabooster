@@ -15,8 +15,8 @@ export default {
   tabs: { home: "任務", grow: "成長", profile: "個人", admin: "管理" },
   login: {
     title: "InstaBooster", subtitle: "一起發展你的社群",
-    signIn: "用Instagram登入",
-    disclaimer: "連接Instagram帳號開始賺取金幣",
+    signIn: "重試",
+    disclaimer: "無法連接伺服器。請檢查網路。",
     failed: "登入失敗"
   },
   feed: {

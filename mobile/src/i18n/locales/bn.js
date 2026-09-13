@@ -15,8 +15,8 @@ export default {
   tabs: { home: "টাস্ক", grow: "বাড়ান", profile: "প্রোফাইল", admin: "অ্যাডমিন" },
   login: {
     title: "InstaBooster", subtitle: "একসাথে আপনার সম্প্রদায় বাড়ান",
-    signIn: "Instagram দিয়ে সাইন ইন করুন",
-    disclaimer: "উপার্জন শুরু করতে Instagram অ্যাকাউন্ট সংযুক্ত করুন",
+    signIn: "আবার চেষ্টা করুন",
+    disclaimer: "সার্ভারে পৌঁছানো যায়নি।",
     failed: "লগইন ব্যর্থ"
   },
   feed: {

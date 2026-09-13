@@ -15,8 +15,8 @@ export default {
   tabs: { home: "Tugas", grow: "Tumbuh", profile: "Profil", admin: "Admin" },
   login: {
     title: "InstaBooster", subtitle: "Kembangkan komunitas bersama",
-    signIn: "Masuk dengan Instagram",
-    disclaimer: "Hubungkan akun Instagram untuk mulai mendapatkan koin",
+    signIn: "Coba lagi",
+    disclaimer: "Tidak dapat menghubungi server. Periksa koneksi Anda.",
     failed: "Login Gagal"
   },
   feed: {

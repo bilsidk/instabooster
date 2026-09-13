@@ -15,8 +15,8 @@ export default {
   tabs: { home: "Görevler", grow: "Büyüt", profile: "Profil", admin: "Admin" },
   login: {
     title: "InstaBooster", subtitle: "Topluluğunu birlikte büyüt",
-    signIn: "Instagram ile Giriş Yap",
-    disclaimer: "Kazanmak ve büyümek için Instagram hesabını bağla",
+    signIn: "Tekrar dene",
+    disclaimer: "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.",
     failed: "Giriş Başarısız"
   },
   feed: {
