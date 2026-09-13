@@ -51,6 +51,7 @@ export default {
     needCoins: "Anda perlu {cost} koin, memiliki {balance}.", coins: "koin", perSlot: "/slot"
   },
   myCampaigns: {
+    newCampaign: "Kampanye Baru",
     title: "Kampanye Saya", followers: "Pengikut", likes: "Suka", comments: "Komentar",
     slots: "Slot", done: "Selesai", reward: "Hadiah", pause: "Jeda", resume: "Lanjutkan",
     cancel: "Batal", paused: "dijeda", completed: "selesai", cancelled: "dibatalkan",

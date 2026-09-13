@@ -51,6 +51,7 @@ export default {
     needCoins: "تحتاج {cost} عملة ولديك {balance}.", coins: "عملات", perSlot: "/مقعد"
   },
   myCampaigns: {
+    newCampaign: "حملة جديدة",
     title: "حملاتي", followers: "متابعون", likes: "إعجابات", comments: "تعليقات",
     slots: "مقاعد", done: "تم", reward: "مكافأة", pause: "إيقاف", resume: "استئناف",
     cancel: "إلغاء", paused: "موقوفة", completed: "مكتملة", cancelled: "ملغاة",

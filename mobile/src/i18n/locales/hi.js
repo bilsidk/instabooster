@@ -51,6 +51,7 @@ export default {
     needCoins: "आपको {cost} कॉइन चाहिए, आपके पास {balance} हैं।", coins: "कॉइन", perSlot: "/स्लॉट"
   },
   myCampaigns: {
+    newCampaign: "नई मुहिम",
     title: "मेरे कैंपेन", followers: "फॉलोअर्स", likes: "लाइक्स", comments: "कमेंट",
     slots: "स्लॉट", done: "हो गया", reward: "रिवॉर्ड", pause: "रोकें", resume: "फिर शुरू करें",
     cancel: "रद्द करें", paused: "रुका", completed: "पूरा", cancelled: "रद्द",

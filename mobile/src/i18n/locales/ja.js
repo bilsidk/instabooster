@@ -51,6 +51,7 @@ export default {
     needCoins: "{cost}コインが必要ですが、{balance}しかありません。", coins: "コイン", perSlot: "/スロット"
   },
   myCampaigns: {
+    newCampaign: "新しいキャンペーン",
     title: "マイキャンペーン", followers: "フォロワー", likes: "いいね", comments: "コメント",
     slots: "スロット", done: "完了", reward: "報酬", pause: "一時停止", resume: "再開",
     cancel: "キャンセル", paused: "一時停止中", completed: "完了", cancelled: "キャンセル済み",

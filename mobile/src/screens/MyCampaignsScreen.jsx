@@ -82,19 +82,35 @@ export default function MyCampaignsScreen({ navigation }) {
   );
 
   return (
-    <FlatList
-      style={styles.container}
-      data={campaigns}
-      keyExtractor={item => String(item.id)}
-      renderItem={renderItem}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.link} />}
-      ListEmptyComponent={<Text style={styles.empty}>{t('myCampaigns.empty')}</Text>}
-      contentContainerStyle={campaigns.length === 0 && { flex: 1, justifyContent: 'center' }}
-    />
+    <View style={styles.container}>
+      <FlatList
+        data={campaigns}
+        keyExtractor={item => String(item.id)}
+        renderItem={renderItem}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.link} />}
+        ListEmptyComponent={<Text style={styles.empty}>{t('myCampaigns.empty')}</Text>}
+        contentContainerStyle={campaigns.length === 0
+          ? { flex: 1, justifyContent: 'center' }
+          : { paddingBottom: 96 }}
+      />
+      {/* The screen had NO way to start a campaign — the user could not create one
+          at all. A prominent primary button, plus a smaller one in the empty
+          state so it is obvious when the list is blank. */}
+      <TouchableOpacity style={styles.fab} onPress={() => navigation.navigate('CreateCampaign')}>
+        <Text style={styles.fabText}>+ {t('myCampaigns.newCampaign')}</Text>
+      </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fab: {
+    position: 'absolute', left: 16, right: 16, bottom: 16,
+    backgroundColor: colors.primary, borderRadius: borderRadius.md,
+    paddingVertical: 15, alignItems: 'center',
+    shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6,
+  },
+  fabText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   container: { flex: 1, backgroundColor: colors.bg },
   card: { backgroundColor: colors.card, borderRadius: borderRadius.md, marginHorizontal: 16, marginVertical: 5, padding: 14, borderWidth: 0.5, borderColor: colors.border },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

@@ -51,6 +51,7 @@ export default {
     needCoins: "Нужно {cost} монет, у вас {balance}.", coins: "монет", perSlot: "/место"
   },
   myCampaigns: {
+    newCampaign: "Новая кампания",
     title: "Мои кампании", followers: "Подписчики", likes: "Лайки", comments: "Комментарии",
     slots: "Места", done: "Готово", reward: "Награда", pause: "Пауза", resume: "Продолжить",
     cancel: "Отменить", paused: "на паузе", completed: "завершена", cancelled: "отменена",

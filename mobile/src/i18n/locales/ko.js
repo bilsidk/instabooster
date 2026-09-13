@@ -51,6 +51,7 @@ export default {
     needCoins: "{cost}코인이 필요하지만 {balance}코인만 있습니다.", coins: "코인", perSlot: "/슬롯"
   },
   myCampaigns: {
+    newCampaign: "새 캠페인",
     title: "내 캠페인", followers: "팔로워", likes: "좋아요", comments: "댓글",
     slots: "슬롯", done: "완료", reward: "보상", pause: "일시정지", resume: "재개",
     cancel: "취소", paused: "일시정지됨", completed: "완료됨", cancelled: "취소됨",

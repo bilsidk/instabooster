@@ -51,6 +51,7 @@ export default {
     needCoins: "Necesitas {cost} pero tienes {balance}.", coins: "monedas", perSlot: "/plaza"
   },
   myCampaigns: {
+    newCampaign: "Nueva campaña",
     title: "Mis campañas", followers: "Seguidores", likes: "Likes", comments: "Comentarios",
     slots: "Plazas", done: "Hecho", reward: "Recompensa", pause: "Pausar", resume: "Reanudar",
     cancel: "Cancelar", paused: "pausada", completed: "completada", cancelled: "cancelada",

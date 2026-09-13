@@ -51,6 +51,7 @@ export default {
     needCoins: "{cost} jetona ihtiyacın var, {balance} jetonun var.", coins: "jeton", perSlot: "/yer"
   },
   myCampaigns: {
+    newCampaign: "Yeni Kampanya",
     title: "Kampanyalarım", followers: "Takipçiler", likes: "Beğeniler", comments: "Yorumlar",
     slots: "Yerler", done: "Tamam", reward: "Ödül", pause: "Duraklat", resume: "Devam Et",
     cancel: "İptal", paused: "duraklatıldı", completed: "tamamlandı", cancelled: "iptal edildi",

@@ -51,6 +51,7 @@ export default {
     needCoins: "需要{cost}金币，你有{balance}。", coins: "金币", perSlot: "/名额"
   },
   myCampaigns: {
+    newCampaign: "新建活动",
     title: "我的活动", followers: "粉丝", likes: "点赞", comments: "评论",
     slots: "名额", done: "完成", reward: "奖励", pause: "暂停", resume: "恢复",
     cancel: "取消", paused: "已暂停", completed: "已完成", cancelled: "已取消",
