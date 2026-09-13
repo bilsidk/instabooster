@@ -75,6 +75,8 @@ export default {
     changed: "언어가 변경되었습니다", changedMsg: "앱 언어가 업데이트되었습니다."
   },
   webview: {
+    step_follow: "팔로우", step_like: "좋아요", step_comment: "댓글",
+    stepDone: "완료", stepWaiting: "대기 중",
     waiting: "작업을 기다리는 중…", detected: "작업 감지됨 ✓",
     done: "완료", openHere: "여기서 수행"
   }

@@ -75,6 +75,8 @@ export default {
     changed: "Sprache geändert", changedMsg: "Die App-Sprache wurde aktualisiert."
   },
   webview: {
+    step_follow: "Folgen", step_like: "Gefällt mir", step_comment: "Kommentieren",
+    stepDone: "erledigt", stepWaiting: "wartet",
     waiting: "Warte auf die Aktion…", detected: "Aktion erkannt ✓",
     done: "Fertig", openHere: "Hier erledigen"
   }

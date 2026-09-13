@@ -75,6 +75,8 @@ export default {
     changed: "भाषा बदली गई", changedMsg: "ऐप की भाषा अपडेट हो गई।"
   },
   webview: {
+    step_follow: "फ़ॉलो करें", step_like: "लाइक", step_comment: "टिप्पणी",
+    stepDone: "हो गया", stepWaiting: "प्रतीक्षा",
     waiting: "कार्रवाई की प्रतीक्षा…", detected: "कार्रवाई मिली ✓",
     done: "हो गया", openHere: "यहीं करें"
   }

@@ -75,6 +75,8 @@ export default {
     changed: "تم تغيير اللغة", changedMsg: "تم تحديث لغة التطبيق."
   },
   webview: {
+    step_follow: "متابعة", step_like: "إعجاب", step_comment: "تعليق",
+    stepDone: "تم", stepWaiting: "بالانتظار",
     waiting: "في انتظار الإجراء…", detected: "تم اكتشاف الإجراء ✓",
     done: "تم", openHere: "قم به هنا"
   }

@@ -75,6 +75,8 @@ export default {
     changed: "Язык изменён", changedMsg: "Язык приложения обновлён."
   },
   webview: {
+    step_follow: "Подписаться", step_like: "Нравится", step_comment: "Комментарий",
+    stepDone: "готово", stepWaiting: "ожидание",
     waiting: "Ожидание действия…", detected: "Действие обнаружено ✓",
     done: "Готово", openHere: "Сделать здесь"
   }

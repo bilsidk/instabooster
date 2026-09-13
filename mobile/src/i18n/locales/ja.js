@@ -75,6 +75,8 @@ export default {
     changed: "言語が変更されました", changedMsg: "アプリの言語が更新されました。"
   },
   webview: {
+    step_follow: "フォロー", step_like: "いいね", step_comment: "コメント",
+    stepDone: "完了", stepWaiting: "待機中",
     waiting: "操作を待機中…", detected: "操作を検出しました ✓",
     done: "完了", openHere: "ここで実行"
   }

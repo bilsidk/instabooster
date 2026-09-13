@@ -76,6 +76,8 @@ export default {
     changed: "Language Changed", changedMsg: "The app language has been updated."
   },
   webview: {
+    step_follow: "Follow", step_like: "Like", step_comment: "Comment",
+    stepDone: "done", stepWaiting: "waiting",
     waiting: "Waiting for the action…", detected: "Action detected ✓",
     done: "Done", openHere: "Do it here"
   }

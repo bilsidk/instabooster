@@ -75,6 +75,8 @@ export default {
     changed: "語言已變更", changedMsg: "應用程式語言已更新。"
   },
   webview: {
+    step_follow: "追蹤", step_like: "按贊", step_comment: "留言",
+    stepDone: "完成", stepWaiting: "等待中",
     waiting: "等待操作…", detected: "已偵測到操作 ✓",
     done: "完成", openHere: "在此操作"
   }

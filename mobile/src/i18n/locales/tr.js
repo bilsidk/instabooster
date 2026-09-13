@@ -75,6 +75,8 @@ export default {
     changed: "Dil Değiştirildi", changedMsg: "Uygulama dili güncellendi."
   },
   webview: {
+    step_follow: "Takip et", step_like: "Beğen", step_comment: "Yorum yap",
+    stepDone: "tamam", stepWaiting: "bekleniyor",
     waiting: "İşlem bekleniyor…", detected: "İşlem algılandı ✓",
     done: "Tamam", openHere: "Burada yap"
   }

@@ -75,6 +75,8 @@ export default {
     changed: "Bahasa Diubah", changedMsg: "Bahasa aplikasi telah diperbarui."
   },
   webview: {
+    step_follow: "Ikuti", step_like: "Suka", step_comment: "Komentar",
+    stepDone: "selesai", stepWaiting: "menunggu",
     waiting: "Menunggu tindakan…", detected: "Tindakan terdeteksi ✓",
     done: "Selesai", openHere: "Lakukan di sini"
   }

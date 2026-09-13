@@ -36,6 +36,10 @@ export default function ActionWebViewScreen({ route, navigation }) {
   // debug:true in DEV so a failed verification leaves evidence in logcat rather
   // than silently producing a null receipt with nothing to inspect.
   const injected = buildInjectedJS(taskType, { debug: __DEV__ });
+  // Every required action observed? Drives the Done button's emphasis so the user
+  // can see at a glance whether leaving now would forfeit the task.
+  const allDone = componentsFor(taskType)
+    .every((c) => (observed?.components || []).includes(c));
   const webRef = useRef(null);
   const bridgeProbed = useRef(false);
 
@@ -182,19 +186,32 @@ export default function ActionWebViewScreen({ route, navigation }) {
       )}
 
       <View style={styles.bar}>
-        <Text style={[styles.statusText, observed?.ok && styles.statusOk]} numberOfLines={1}>
-          {(() => {
-            const need = componentsFor(taskType);
-            const have = observed?.components || [];
-            if (!observed?.ok) return t('webview.waiting');
-            const missing = need.filter((n) => !have.includes(n));
-            // Name what is still missing rather than a bare tick — a user who
-            // liked a like_comment task must know a comment is still required.
-            return missing.length ? `${have.join(' + ')} ✓ — still need: ${missing.join(', ')}`
-                                  : t('webview.detected');
-          })()}
-        </Text>
-        <TouchableOpacity style={styles.doneBtn} onPress={finish}>
+        {/* One row per required action, each with its OWN state.
+            A single combined line could not show that a like was done while a
+            comment was still outstanding — it read as "done" the moment anything
+            matched, which is exactly how a half-finished combo looked complete. */}
+        <View style={styles.checklist}>
+          {componentsFor(taskType).map((step) => {
+            const done = (observed?.components || []).includes(step);
+            return (
+              <View key={step} style={styles.checkRow}>
+                <Text style={[styles.checkMark, done && styles.checkMarkDone]}>
+                  {done ? '✓' : '○'}
+                </Text>
+                <Text style={[styles.checkLabel, done && styles.checkLabelDone]}>
+                  {t('webview.step_' + step)}
+                </Text>
+                <Text style={[styles.checkState, done && styles.checkStateDone]}>
+                  {done ? t('webview.stepDone') : t('webview.stepWaiting')}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+
+        <TouchableOpacity
+          style={[styles.doneBtn, !allDone && styles.doneBtnPending]}
+          onPress={finish}>
           <Text style={styles.doneText}>{t('webview.done')}</Text>
         </TouchableOpacity>
       </View>
@@ -218,6 +235,20 @@ const styles = StyleSheet.create({
   },
   statusText: { flex: 1, color: colors.textSecondary, fontSize: 13 },
   statusOk: { color: colors.success, fontWeight: '600' },
+
+  checklist: { flex: 1, paddingRight: 12 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 3 },
+  // Fixed width so the labels line up whether the mark is a circle or a tick —
+  // text that shifts sideways as steps complete reads as a glitch.
+  checkMark: { width: 18, fontSize: 14, color: colors.textSecondary },
+  checkMarkDone: { color: colors.success, fontWeight: '700' },
+  checkLabel: { flex: 1, fontSize: 13, color: colors.textSecondary },
+  checkLabelDone: { color: colors.text, fontWeight: '600' },
+  checkState: { fontSize: 11, color: colors.textSecondary },
+  checkStateDone: { color: colors.success, fontWeight: '700' },
+  // Dimmed until every step is done: leaving early forfeits the task, so the
+  // button should not look like the obvious next tap while work remains.
+  doneBtnPending: { opacity: 0.5 },
   doneBtn: {
     backgroundColor: colors.primary,
     paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8,

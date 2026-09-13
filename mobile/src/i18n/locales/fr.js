@@ -75,6 +75,8 @@ export default {
     changed: "Langue modifiée", changedMsg: "La langue de l'application a été mise à jour."
   },
   webview: {
+    step_follow: "S’abonner", step_like: "J’aime", step_comment: "Commenter",
+    stepDone: "fait", stepWaiting: "en attente",
     waiting: "En attente de l’action…", detected: "Action détectée ✓",
     done: "Terminé", openHere: "Faites-le ici"
   }
