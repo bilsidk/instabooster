@@ -128,6 +128,49 @@ async function getAvailableTasks(req, res, next) {
                                                    'comment:'|| COALESCE(t.instagram_media_id,'')]
                     ELSE ARRAY['comment:' || COALESCE(t.instagram_media_id,'')]
                   END)
+         )
+         -- Steer the user to the richer task on the same post.
+         --
+         -- When a combo campaign and a plain like/comment campaign both target one
+         -- media, showing both leaves it to chance: whichever the user picks locks
+         -- out the other (they share keys), and the plain like pays 3 against the
+         -- combo's 14. Hiding the subset is better for everyone — the user earns
+         -- more per visit, and the campaign owner gets a COMMENT, the only action
+         -- that is actually verifiable.
+         --
+         -- Evaluated against live remaining_slots, never cached, so the moment a
+         -- combo fills, the plain task reappears on the next feed load rather than
+         -- leaving the user staring at an empty list.
+         --
+         -- Strict subset only: a combo never suppresses a follow, because a follow
+         -- is separate work reaching a different target key.
+         AND NOT EXISTS (
+           SELECT 1 FROM tasks sup
+            WHERE sup.status = 'active'
+              AND sup.remaining_slots > 0
+              AND sup.user_id <> $1
+              AND sup.id <> t.id
+              AND sup.instagram_media_id IS NOT NULL
+              AND sup.instagram_media_id = t.instagram_media_id
+              AND t.task_type IN ('like', 'comment')
+              AND sup.task_type IN ('like_comment', 'full')
+              -- The suppressing combo must itself be claimable by this user, or a
+              -- user who already earned it would see NEITHER task.
+              AND NOT EXISTS (
+                SELECT 1 FROM completions sc
+                 WHERE sc.task_id = sup.id AND sc.user_id = $1
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM earned_targets se
+                 WHERE se.user_id = $1
+                   AND se.target_key = ANY (CASE sup.task_type
+                         WHEN 'like_comment' THEN ARRAY['like:'   || COALESCE(sup.instagram_media_id,''),
+                                                        'comment:'|| COALESCE(sup.instagram_media_id,'')]
+                         ELSE ARRAY['follow:' || sup.user_id::text,
+                                    'like:'   || COALESCE(sup.instagram_media_id,''),
+                                    'comment:'|| COALESCE(sup.instagram_media_id,'')]
+                       END)
+              )
          ) ${typeFilter}
        ORDER BY tier ASC, progress_ratio ASC, t.created_at DESC LIMIT 80`,
       params
