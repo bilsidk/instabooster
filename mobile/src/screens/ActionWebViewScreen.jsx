@@ -95,8 +95,12 @@ export default function ActionWebViewScreen({ route, navigation }) {
     if (__DEV__) console.log('[WV-RAW]', event.nativeEvent.data);
     try {
       const probe = JSON.parse(event.nativeEvent.data);
+      if (probe && probe.__igCounts) {
+        console.log('[WV-COUNTS] fetch=' + probe.fetchCalls + ' xhr=' + probe.xhrCalls + ' seen=' + probe.seen);
+        return;
+      }
       if (probe && probe.__igProbe) {
-        console.log('[WV-BRIDGE] postMessage WORKS. hooked=' + probe.hooked + ' href=' + probe.href);
+        console.log('[WV-BRIDGE] hooked=' + probe.hooked + ' fetch=' + probe.fetchCalls + ' xhr=' + probe.xhrCalls + ' seen=' + probe.seen + ' href=' + probe.href);
         return;
       }
     } catch (_) {}
@@ -137,7 +141,7 @@ export default function ActionWebViewScreen({ route, navigation }) {
           if (e.nativeEvent.progress === 1 && !bridgeProbed.current) {
             bridgeProbed.current = true;
             webRef.current?.injectJavaScript(
-              'window.ReactNativeWebView.postMessage(JSON.stringify({__igProbe:true,href:location.href.slice(0,120),hooked:!!window.__igHooked}));true;'
+              'window.ReactNativeWebView.postMessage(JSON.stringify({__igProbe:true,href:location.href.slice(0,120),hooked:!!window.__igHooked,fetchCalls:window.__igFetchCalls||0,xhrCalls:window.__igXhrCalls||0,seen:window.__igSeen||0}));true;'
             );
           }
         } : undefined}

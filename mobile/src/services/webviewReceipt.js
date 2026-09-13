@@ -162,6 +162,22 @@ export function buildInjectedJS(taskType, opts = {}) {
     } catch (e) {}
   }
 
+  // Transport counters, reported periodically. The one-shot probe fires on load,
+  // long before the user taps anything, so it can never show whether a LIKE
+  // produced traffic. This reports the running totals so the counts can be read
+  // after the action instead.
+  setInterval(function () {
+    if (!window.__igDebug) return;
+    try {
+      var f = window.__igFetchCalls || 0, x = window.__igXhrCalls || 0;
+      if (f === window.__igLastF && x === window.__igLastX) return;  // only on change
+      window.__igLastF = f; window.__igLastX = x;
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        __igCounts: true, fetchCalls: f, xhrCalls: x, seen: window.__igSeen || 0
+      }));
+    } catch (e) {}
+  }, 2000);
+
   // The page is a SPA: the viewer blob often is not present on first paint, so
   // poll briefly rather than sampling once and concluding nobody is logged in.
   reportViewer();
@@ -194,6 +210,10 @@ export function buildInjectedJS(taskType, opts = {}) {
   function reportUnmatched(url, status) {
     if (!window.__igDebug) return;
     try {
+      // Count EVERY call, before any filtering. The hooks report hooked:true yet
+      // nothing arrives, so we must distinguish "the hook is never invoked" (the
+      // page uses a transport we did not wrap) from "invoked but filtered out".
+      window.__igSeen = (window.__igSeen || 0) + 1;
       var u = String(url);
       // Built with RegExp(), NOT literals. This whole script lives in a TEMPLATE
       // LITERAL, where a backslash is consumed by the template before the browser
@@ -201,8 +221,15 @@ export function buildInjectedJS(taskType, opts = {}) {
       // reads as a COMMENT. That broke the entire script, so window.__igHooked was
       // never set and NOTHING was ever intercepted. RegExp() with a doubled
       // backslash survives the template intact.
-      if (!new RegExp('\\/(api|graphql|web)\\/', 'i').test(u)) return;
-      if (new RegExp('\\.(js|css|png|jpg|jpeg|webp|gif|svg|woff2?|mp4)(\\?|$)', 'i').test(u)) return;
+      // The /api|graphql|web/ filter used to sit here and discarded ALL 20
+      // intercepted requests: the counters proved the hook fires (xhr=20,
+      // seen=20) while nothing was ever reported, so the FILTER was hiding the
+      // evidence, not the hook. Instagram's endpoints may contain none of those
+      // segments, so report everything that is not a static asset.
+      // NO filtering at all while diagnosing. seen kept incrementing to 20 while
+      // zero misses arrived, so the asset filter was swallowing every request
+      // too. Report the raw URL and decide what is noise from real data.
+      if (u.length < 4) return;
       window.ReactNativeWebView.postMessage(JSON.stringify({
         __igMiss: true, url: u.slice(0, 300), status: status
       }));
@@ -212,6 +239,7 @@ export function buildInjectedJS(taskType, opts = {}) {
   var origFetch = window.fetch;
   if (origFetch) {
     window.fetch = function () {
+      window.__igFetchCalls = (window.__igFetchCalls || 0) + 1;
       var url = (arguments[0] && arguments[0].url) ? arguments[0].url : arguments[0];
       var p = origFetch.apply(this, arguments);
       var hit = matches(url);
@@ -226,6 +254,7 @@ export function buildInjectedJS(taskType, opts = {}) {
   var origOpen = XMLHttpRequest.prototype.open;
   var origSend = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (m, u) {
+    window.__igXhrCalls = (window.__igXhrCalls || 0) + 1;
     this.__igUrl = u;
     return origOpen.apply(this, arguments);
   };
