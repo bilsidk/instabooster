@@ -79,8 +79,16 @@ const GRAPHQL_OPS = {
              negative: [/PolarisLikeMediaXIGUnlikeMutation/i] },
   follow:  { positive: [/PolarisFollowMutation/i, /FollowUserMutation/i, /XIGFollowMutation/i],
              negative: [/PolarisUnfollowMutation/i, /UnfollowUserMutation/i] },
-  comment: { positive: [/PolarisCommentMutation/i, /XIGCommentMutation/i, /AddCommentMutation/i],
-             negative: [/DeleteCommentMutation/i] },
+  // OBSERVED on a real device 2026-09-13: PolarisPostCommentInputRevampedMutation.
+  // My guesses (PolarisCommentMutation, XIGCommentMutation, AddCommentMutation)
+  // were all wrong — "InputRevamped" is not a name anyone would predict, which is
+  // the argument for capturing these rather than reasoning about them.
+  //
+  // Matched loosely on Comment + Mutation so a future rename like
+  // "...InputRevamped2Mutation" still matches, while the Query operations that
+  // merely LOAD comments (PolarisPostCommentsContainerQuery) do not.
+  comment: { positive: [/Comment.*Mutation/i],
+             negative: [/DeleteComment/i, /CommentDelete/i] },
 };
 
 // Combo task types verify through their strongest component, mirroring the API

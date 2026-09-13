@@ -33,7 +33,7 @@ const RECEIPT_ENDPOINT_RE =
  * deliberately loose; tighten them once captured.
  */
 const RECEIPT_OP_RE =
-  /(LikeMediaXIGLikeMutation|PolarisFollowMutation|FollowUserMutation|XIGFollowMutation|PolarisCommentMutation|XIGCommentMutation|AddCommentMutation)/i;
+  /(LikeMediaXIGLikeMutation|Comment.*Mutation|PolarisFollowMutation|FollowUserMutation|XIGFollowMutation)/i;
 
 // Undo operations. A receipt reporting one of these is the client telling us the
 // action was REVERSED, which must never be accepted as completion.
@@ -54,7 +54,7 @@ const TASK_COMPONENTS = {
 };
 
 const RECEIPT_OP_NEGATIVE_RE =
-  /(UnlikeMutation|UnfollowMutation|DeleteCommentMutation)/i;
+  /(UnlikeMutation|UnfollowMutation|DeleteComment|CommentDelete)/i;
 
 // A receipt must belong to the session it is submitted with. Older than this and
 // it is a replay of a real observation, which is the forgery worth blocking.

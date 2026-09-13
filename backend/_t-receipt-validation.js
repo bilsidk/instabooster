@@ -77,6 +77,19 @@ check('GraphQL unfollow rejected',
   accepts({ ...gqlGood, op: 'PolarisUnfollowMutation' }), false);
 check('stale GraphQL receipt still rejected',
   accepts({ ...gqlGood, observed_at: new Date(Date.now() - 2 * 3600 * 1000).toISOString() }), false);
+// The REAL comment operation, captured from a device. Every guess was wrong
+// (PolarisCommentMutation / XIGCommentMutation / AddCommentMutation), which is
+// why these are captured rather than reasoned about.
+check('real comment op accepted',
+  accepts({ endpoint: '/api/graphql', op: 'PolarisPostCommentInputRevampedMutation',
+            status: 200, observed_at: now() }), true);
+check('the comments QUERY is not a comment action',
+  accepts({ endpoint: '/api/graphql', op: 'PolarisPostCommentsContainerQuery',
+            status: 200, observed_at: now() }), false);
+check('deleting a comment is rejected',
+  accepts({ endpoint: '/api/graphql', op: 'PolarisDeleteCommentMutation',
+            status: 200, observed_at: now() }), false);
+
 check('legacy REST receipt needs no op',
   accepts({ endpoint: '/api/v1/friendships/create/1234', status: 200, observed_at: now() }), true);
 
