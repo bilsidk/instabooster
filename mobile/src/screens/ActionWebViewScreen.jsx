@@ -114,6 +114,11 @@ export default function ActionWebViewScreen({ route, navigation }) {
     <View style={styles.container}>
       <WebView
         source={{ uri: url }}
+        // BEFORE content loads: injectedJavaScript alone runs after page load,
+        // when Instagram already holds its own reference to window.fetch. Both are
+        // set because the script is idempotent (window.__igHooked guards it) and
+        // the second call covers SPA navigations.
+        injectedJavaScriptBeforeContentLoaded={injected}
         injectedJavaScript={injected}
         onMessage={handleMessage}
         onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}

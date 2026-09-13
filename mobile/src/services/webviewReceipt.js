@@ -91,6 +91,18 @@ export function buildInjectedJS(taskType, opts = {}) {
 
   var PATTERNS = ${JSON.stringify(patterns)}.map(function (s) { return new RegExp(s, 'i'); });
 
+  // Prove the script actually ran. Two attempts produced NO messages at all --
+  // not even misses -- which is indistinguishable from the script never being
+  // injected. Without this heartbeat there is no way to tell "hooks installed but
+  // nothing matched" from "hooks were never installed".
+  try {
+    window.ReactNativeWebView.postMessage(JSON.stringify({
+      __igHello: true, href: String(location.href).slice(0, 200),
+      hasFetch: typeof window.fetch === 'function',
+      patterns: PATTERNS.length
+    }));
+  } catch (e) {}
+
   function matches(url) {
     try {
       for (var i = 0; i < PATTERNS.length; i++) if (PATTERNS[i].test(String(url))) return true;

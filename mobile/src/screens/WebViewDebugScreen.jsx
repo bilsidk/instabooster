@@ -56,6 +56,8 @@ export default function WebViewDebugScreen() {
     } else if (msg && msg.__ig) {
       // Matched a pattern but the status was inconclusive (429, 5xx, 0).
       add({ kind: 'INCONCLUSIVE', text: `${msg.status}  ${msg.url}` });
+    } else if (msg && msg.__igHello) {
+      add({ kind: 'INJECTED', text: `fetch:${msg.hasFetch} patterns:${msg.patterns} ${msg.href}` });
     } else if (msg && msg.__igMiss) {
       // Fired, did NOT match any pattern. This is the entry that teaches us the
       // new endpoint shape when Instagram changes one.
@@ -101,6 +103,12 @@ export default function WebViewDebugScreen() {
       <WebView
         ref={webRef}
         source={{ uri: url }}
+        // BEFORE content loads, not after. injectedJavaScript runs once the page
+        // has loaded — by which point Instagram has already captured its own
+        // reference to window.fetch, so wrapping it then hooks nothing. This is
+        // the likeliest reason two verification attempts produced no messages at
+        // all, not even misses.
+        injectedJavaScriptBeforeContentLoaded={buildInjectedJS(taskType, { debug: true })}
         injectedJavaScript={buildInjectedJS(taskType, { debug: true })}
         onMessage={onMessage}
         sharedCookiesEnabled
@@ -133,6 +141,7 @@ const STYLE_FOR = {
   'INCONCLUSIVE': { color: '#FFD166' },
   'VIEWER': { color: colors.primary, fontWeight: '700' },
   'MISS': { color: '#7AA2F7' },
+  'INJECTED': { color: '#9ECE6A', fontWeight: '700' },
   'RAW': { color: colors.textSecondary },
 };
 
