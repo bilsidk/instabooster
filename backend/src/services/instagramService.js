@@ -225,7 +225,25 @@ async function isPostPubliclyVisible(permalink) {
   }
 }
 
+/**
+ * OAuth token exchange. DEAD PATH as of 2026-09-13.
+ *
+ * Nothing calls the routes that reach this any more: mobile and web both use
+ * passwordless device accounts. It only ever worked for Meta TESTERS — both
+ * scopes sit at Standard access — so it could never have served real users.
+ *
+ * Kept rather than deleted because the OAuth routes still exist and a tester
+ * token is still strictly better verification than a receipt. It now fails
+ * cleanly when INSTAGRAM_APP_SECRET is absent instead of sending an empty
+ * client_secret and logging a confusing rejection from Instagram.
+ */
 async function exchangeCodeForToken(code) {
+  if (!process.env.INSTAGRAM_APP_SECRET) {
+    logger.warn('OAuth token exchange attempted with no INSTAGRAM_APP_SECRET set', {
+      hint: 'Expected: the secret was removed once both surfaces went passwordless.',
+    });
+    return null;
+  }
   try {
     const params = new URLSearchParams();
     params.append('client_id', process.env.INSTAGRAM_APP_ID);
@@ -271,6 +289,7 @@ async function exchangeCodeForToken(code) {
 }
 
 async function getLongLivedToken(shortLivedToken) {
+  if (!process.env.INSTAGRAM_APP_SECRET) return null;
   try {
     const { data } = await axios.get('https://graph.instagram.com/access_token', {
       params: {

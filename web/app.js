@@ -16,19 +16,10 @@
 // the mobile app once had this hardcoded in one file and read from config in
 // another, and the mismatch survived a whole debugging session (see api.js).
 const API_URL = 'https://insta.viralboostnow.com';
-// This is the INSTAGRAM app id (Instagram > API setup with Instagram business login),
-// NOT the Facebook App ID shown at the top of the Meta dashboard (1535065531594145).
-// They are two ids for the SAME app. Using the Facebook one here makes Instagram reject
-// the authorize request with "Invalid request: ... Invalid platform app" only AFTER the
-// user logs in — anonymous probes of the authorize URL look fine either way.
-// Must match INSTAGRAM_APP_ID in the backend .env: the app that ISSUES the code must be
-// the app that REDEEMS it.
-const INSTAGRAM_APP_ID = '1536973521391631';
-
-// Scopes and redirect_uri must match mobile/src/services/instagramAuth.js exactly,
-// because we reuse the SAME registered redirect URI — no new Meta dashboard entry.
-const IG_SCOPE = 'instagram_business_basic,instagram_business_manage_comments';
-const REDIRECT_URI = API_URL + '/auth/instagram/callback';
+// Instagram OAuth constants (app id, scopes, redirect URI) were removed here on
+// 2026-09-13. They only ever worked for Meta TESTERS: both scopes sit at Standard
+// access and Advanced Access needs a business portfolio this account is barred
+// from creating. The web now uses passwordless device accounts, same as mobile.
 
 // Anti-farm posture switch. `device_id` on the web lives in localStorage and is
 // reset by any incognito window, so MAX_ACCOUNTS_PER_DEVICE is far weaker here
@@ -71,12 +62,32 @@ function lsGet(k) { try { return localStorage.getItem(k); } catch { return null;
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
 function lsDel(k) { try { localStorage.removeItem(k); } catch {} }
 
+/**
+ * The device id. Since passwordless sign-in landed this is an IDENTITY, not just
+ * an anti-cheat hint — the server derives the account key from it.
+ *
+ * crypto.getRandomValues, not Math.random: the latter is not cryptographic and
+ * two visitors seeded closely together could collide, which would mean two people
+ * sharing one account and one balance.
+ *
+ * ⚠️ WEAKER THAN MOBILE BY CONSTRUCTION. This lives in localStorage, so every
+ * incognito window is a brand-new account. Account-bound defences still hold
+ * (account_history, show-once, velocity, MUST_START), but the device itself
+ * proves much less here than on a phone.
+ */
 function getDeviceId() {
   let id = lsGet('_device_id');
-  if (!id) {
-    id = 'web_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    lsSet('_device_id', id);
+  if (id) return id;
+  const bytes = new Uint8Array(20);
+  if (window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
   }
+  // The web_ prefix is load-bearing: the server reads it for surface-based
+  // PRICING (see isWebSurface). Keep it.
+  id = 'web_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  lsSet('_device_id', id);
   return id;
 }
 
@@ -113,6 +124,9 @@ async function request(method, path, body) {
 }
 
 const api = {
+  // Passwordless. Creates the account on first call and returns a token on every
+  // call, so the web needs no sign-in screen either.
+  deviceSignIn: () => request('POST', '/auth/device', { device_id: getDeviceId() }),
   getMe:        () => request('GET', '/users/me'),
   deleteAccount:() => request('DELETE', '/users/me'),
   getMyPosts:   () => request('GET', '/accounts/posts'),
@@ -143,109 +157,40 @@ const api = {
 // so the web can reuse the mobile callback untouched: generate state, send the
 // user to Instagram, then poll /auth/instagram/status?sid=<state> for the JWT.
 // The `web_` prefix lets /auth/done tell a browser return from a mobile one.
-function generateState() {
-  const r = () => Math.random().toString(36).slice(2);
-  return 'web_' + r() + r() + r();
-}
-
-function buildAuthUrl(state) {
-  return 'https://www.instagram.com/oauth/authorize' +
-    '?client_id=' + encodeURIComponent(INSTAGRAM_APP_ID) +
-    '&redirect_uri=' + encodeURIComponent(REDIRECT_URI) +
-    '&response_type=code' +
-    '&scope=' + encodeURIComponent(IG_SCOPE) +
-    '&force_authentication=1' +
-    '&state=' + encodeURIComponent(state);
-}
-
-async function pollForToken(sid) {
-  // `sid`, never `session_id` — Namecheap's mod_security 403s the latter before
-  // it reaches Node. See src/controllers/authController.js instagramStatus().
-  const url = API_URL + '/auth/instagram/status?sid=' + encodeURIComponent(sid) +
-              '&device_id=' + encodeURIComponent(getDeviceId());
-  const res = await fetch(url);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const e = new Error(data.error || ('Sign-in failed (HTTP ' + res.status + ')'));
-    e.code = data.code;
-    throw e;
-  }
-  return data;   // { ready:false } | { ready:true, token }
-}
-
-function signIn() {
-  const state = generateState();
-  try { sessionStorage.setItem('_oauth_state', state); } catch {}
-  const url = buildAuthUrl(state);
-
-  // Popup keeps the SPA alive so it can poll; if the browser blocks it (common on
-  // mobile Safari/Chrome) fall back to a top-level redirect. /auth/done then sends
-  // the browser back here with ?sid=, which boot() picks up.
-  const popup = window.open(url, 'ig_oauth', 'width=460,height=720');
-  if (!popup || popup.closed) { window.location.href = url; return; }
-
+/**
+ * Retry passwordless sign-in.
+ *
+ * Replaces the whole Instagram OAuth block that used to live here — generateState,
+ * buildAuthUrl, pollForToken and a popup flow with window.name detection. All of
+ * it existed to shepherd a browser back from instagram.com, and all of it only
+ * ever worked for Meta testers.
+ *
+ * Reaching the button this drives means boot()'s silent sign-in failed (server
+ * down, no network), so the only useful action is to try again.
+ */
+async function signIn() {
   S.authPending = true; S.loginError = ''; render();
-
-  // The popup posts back as soon as it lands on /?sid=… (see boot()). This is only
-  // a fast path — the poll below is what actually completes the sign-in, so a
-  // browser that drops the message still works.
-  const onMsg = (ev) => {
-    if (ev.origin !== location.origin) return;               // ignore anything cross-origin
-    const d = ev.data;
-    if (!d || d.source !== 'instabooster-oauth') return;
-    if (d.error) {
-      cleanup();
-      S.authPending = false; S.loginError = 'Instagram sign-in failed: ' + d.error; render();
+  try {
+    const r = await api.deviceSignIn();
+    if (r && r.token) {
+      lsSet('token', r.token);
+      S.token = r.token;
+      S.me = r.user;
+      S.authPending = false;
+      render();
+      loadPricing().catch(() => {});
+      loadTasks();
+      return;
     }
-    // On success do nothing: the running poll picks the session up on its next tick.
-  };
-  window.addEventListener('message', onMsg);
-
-  const cleanup = () => {
-    clearInterval(iv);
-    window.removeEventListener('message', onMsg);
-    try { popup.close(); } catch {}
-  };
-
-  let tries = 0;
-  const iv = setInterval(async () => {
-    tries++;
-    // The user closed the popup without finishing. Give the in-flight session a
-    // few ticks to land, then stop rather than spin for the full 5 minutes.
-    if (popup.closed && tries > 4) {
-      cleanup();
-      S.authPending = false; return render();
-    }
-    if (tries > 200) {           // ~5 min, matches the server's 10-min session TTL with margin
-      cleanup();
-      S.authPending = false; S.loginError = t('web.session.signInTimedOut'); return render();
-    }
-    try {
-      const r = await pollForToken(state);
-      if (r && r.ready && r.token) {
-        cleanup();
-        await completeSignIn(r.token);
-      }
-    } catch (e) {
-      // A ready-but-rejected session (DEVICE_LIMIT, ban) is terminal, not transient.
-      cleanup();
-      S.authPending = false; S.loginError = e.message; render();
-    }
-  }, 1500);
-}
-
-async function completeSignIn(token) {
-  S.token = token; lsSet('token', token);
-  try { sessionStorage.removeItem('_oauth_state'); } catch {}
+    S.loginError = t('login.failed');
+  } catch (e) {
+    S.loginError = e.message;
+  }
   S.authPending = false;
-  await loadMe();
-  await loadPricing().catch(() => {});
-  S.tab = 'tasks'; render();
-  // Must load the feed here too. The feed renders a spinner while S.tasks is null,
-  // and only boot() and the tab handler call loadTasks() — so without this a fresh
-  // sign-in lands on Tasks and spins forever.
-  loadTasks();
+  render();
 }
+
+
 
 function signOut() {
   S.token = null; S.me = null; lsDel('token');
@@ -1209,91 +1154,46 @@ document.addEventListener('click', async ev => {
 
 // ── boot ────────────────────────────────────────────────────────────────────
 async function boot() {
-  // Returning from an OAuth redirect: /auth/done sends the browser back here with ?sid=.
-  const q = new URLSearchParams(location.search);
-  const sid = q.get('sid');
-  const oauthErr = q.get('error');
-
-  // BOTH paths land here, including the popup — /auth/done redirects every `web_`
-  // state to WEB_APP_URL and cannot tell a popup from a top-level window. So the
-  // popup would boot a SECOND copy of the app, consume the single-use session
-  // (the server deletes it on read), keep the token in its own localStorage, then
-  // close — while the opener polled forever and timed out. That showed up as a
-  // popup displaying a signed-out Profile and a main window stuck on
-  // "Waiting for Instagram…".
+  // No OAuth, no sign-in screen. Instagram Business Login only ever worked for
+  // Meta TESTERS — both scopes sit at Standard access and Advanced Access needs a
+  // business portfolio this account cannot create — so the old popup flow was a
+  // dead end for every real visitor. Accounts are now derived from a device id,
+  // exactly as on mobile.
   //
-  // Detecting "am I the popup?" cannot rely on window.opener alone: Chrome severs
-  // opener across a cross-origin navigation, so a window returning from instagram.com
-  // frequently sees opener === null and would boot a full second app.
-  //
-  // sessionStorage is NOT a reliable discriminator either: a window opened with
-  // window.open INHERITS A COPY of the opener's sessionStorage, so the popup also
-  // sees _oauth_state and previously signed itself in — leaving the user staring at
-  // a signed-in popup and a logged-out main tab.
-  //
-  // window.name is the signal that actually works. signIn() opens the popup with the
-  // name 'ig_oauth', and window.name survives cross-origin navigation (unlike
-  // window.opener, which Chrome severs). A normal tab has an empty window.name.
-  const OAUTH_WIN_NAME = 'ig_oauth';
-  const hasOpener = !!(window.opener && window.opener !== window);
-  const isPopup = (sid || oauthErr) && window.name === OAUTH_WIN_NAME;
-
-  if (isPopup) {
-    // Best effort — opener may be null, in which case the opener's poll still
-    // completes the sign-in on its own. This only makes it finish sooner.
-    try {
-      if (hasOpener) {
-        window.opener.postMessage(
-          { source: 'instabooster-oauth', sid: sid || null, error: oauthErr || null },
-          location.origin
-        );
-      }
-    } catch {}
-    try { window.close(); } catch {}
-    // close() only works on windows the script itself opened, and Chrome refuses
-    // it once the window has navigated cross-origin. Render a terminal "you can
-    // close this" state rather than a signed-out app the user might try to use.
-    const host = document.getElementById('app');
-    if (host) {
-      host.innerHTML =
-        '<div class="center">' +
-          '<div style="font-size:38px;margin-bottom:10px">✅</div>' +
-          '<p style="font-weight:600">' + esc(t('common.done')) + '</p>' +
-          '<p class="hint" style="margin-top:6px">' + esc(t('web.task.waiting')) + '</p>' +
-        '</div>';
-    }
-    return;
-  }
-
-  // We are the opener (or a top-level return): this sid is ours to consume.
-  try { sessionStorage.removeItem('_oauth_state'); } catch {}
-
-  if (sid || oauthErr) history.replaceState(null, '', location.pathname);
-
+  // The whole popup/window.name/sessionStorage dance that used to live here went
+  // with it. It existed only to shepherd a browser back from instagram.com.
+  S.booting = false;
   S.token = lsGet('token');
 
-  if (oauthErr) { S.booting = false; S.loginError = 'Instagram sign-in failed: ' + oauthErr; return render(); }
+  // Strip any stale ?sid= from a bookmarked OAuth return so it does not sit in
+  // the address bar looking meaningful.
+  const q = new URLSearchParams(location.search);
+  if (q.get('sid') || q.get('error')) history.replaceState(null, '', location.pathname);
 
-  if (sid) {
-    S.booting = false; S.authPending = true; render();
-    try {
-      const r = await pollForToken(sid);
-      if (r && r.ready && r.token) { await completeSignIn(r.token); return; }
-      S.authPending = false;
-      S.loginError = 'Sign-in session expired. Please try again.';
-    } catch (e) { S.authPending = false; S.loginError = e.message; }
+  try {
+    if (S.token) {
+      render();
+      await loadMe();
+      if (!S.me) return;            // loadMe hit a 401 and signed us out
+    } else {
+      const r = await api.deviceSignIn();
+      if (r && r.token) {
+        lsSet('token', r.token);
+        S.token = r.token;
+        S.me = r.user;
+      }
+    }
+  } catch (e) {
+    // Leave the app on its fallback view rather than blank. Deliberately does NOT
+    // clear a stored token: a transient network error must not sign the user out,
+    // and with passwordless accounts signing out means losing the account.
+    S.loginError = e.message;
     return render();
   }
 
-  S.booting = false;
-  if (S.token) {
-    render();
-    await loadMe();
-    if (!S.me) return;              // loadMe hit a 401 and signed us out
-    loadPricing().catch(() => {});
-    loadTasks();
-  }
   render();
+  loadPricing().catch(() => {});
+  loadTasks();
 }
 
 boot();
