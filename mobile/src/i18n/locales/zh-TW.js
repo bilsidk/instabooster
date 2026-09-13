@@ -34,6 +34,7 @@ export default {
     earned: "你賺到了{reward}金幣。", notDetected: "未偵測到", reward: "金幣"
   },
   createCampaign: {
+    pastePost: "貼上你的貼文連結", pastePostHint: "在 Instagram 中開啟你的貼文，點擊 ⋯ → 複製連結，然後貼上這裡。",
     title: "新活動", campaignType: "活動類型",
     getFollowers: "獲取粉絲", getLikes: "獲取按讚", getComments: "獲取留言",
     likeComment: "按讚 + 留言",
@@ -75,6 +76,7 @@ export default {
     changed: "語言已變更", changedMsg: "應用程式語言已更新。"
   },
   webview: {
+    paid: "獲得 +{coins} 金幣！",
     step_follow: "追蹤", step_like: "按贊", step_comment: "留言",
     stepDone: "完成", stepWaiting: "等待中",
     waiting: "等待操作…", detected: "已偵測到操作 ✓",

@@ -34,6 +34,7 @@ export default {
     earned: "{reward}コインを獲得しました。", notDetected: "未検出", reward: "コイン"
   },
   createCampaign: {
+    pastePost: "投稿のリンクを貼り付け", pastePostHint: "Instagram で投稿を開き、⋯ → リンクをコピーをタップして、ここに貼り付けます。",
     title: "新規キャンペーン", campaignType: "キャンペーンタイプ",
     getFollowers: "フォロワー獲得", getLikes: "いいね獲得", getComments: "コメント獲得",
     likeComment: "いいね + コメント",
@@ -75,6 +76,7 @@ export default {
     changed: "言語が変更されました", changedMsg: "アプリの言語が更新されました。"
   },
   webview: {
+    paid: "+{coins} コイン獲得！",
     step_follow: "フォロー", step_like: "いいね", step_comment: "コメント",
     stepDone: "完了", stepWaiting: "待機中",
     waiting: "操作を待機中…", detected: "操作を検出しました ✓",

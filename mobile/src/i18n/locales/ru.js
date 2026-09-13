@@ -34,6 +34,7 @@ export default {
     earned: "Вы заработали {reward} монет.", notDetected: "Не обнаружено", reward: "монет"
   },
   createCampaign: {
+    pastePost: "Вставьте ссылку на публикацию", pastePostHint: "Откройте публикацию в Instagram, нажмите ⋯ → Копировать ссылку и вставьте сюда.",
     title: "Новая кампания", campaignType: "Тип кампании",
     getFollowers: "Подписчики", getLikes: "Лайки", getComments: "Комментарии",
     likeComment: "Лайк + Комментарий",
@@ -75,6 +76,7 @@ export default {
     changed: "Язык изменён", changedMsg: "Язык приложения обновлён."
   },
   webview: {
+    paid: "+{coins} монет получено!",
     step_follow: "Подписаться", step_like: "Нравится", step_comment: "Комментарий",
     stepDone: "готово", stepWaiting: "ожидание",
     waiting: "Ожидание действия…", detected: "Действие обнаружено ✓",

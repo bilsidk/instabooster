@@ -34,6 +34,7 @@ export default {
     earned: "You earned {reward} coins.", notDetected: "Not Detected", reward: "coins"
   },
   createCampaign: {
+    pastePost: "Paste your post link", pastePostHint: "Open your post in Instagram, tap ⋯ → Copy link, and paste it here.",
     title: "New Campaign", campaignType: "Campaign Type",
     getFollowers: "Get Followers", getLikes: "Get Likes", getComments: "Get Comments",
     likeComment: "Like + Comment",
@@ -76,6 +77,7 @@ export default {
     changed: "Language Changed", changedMsg: "The app language has been updated."
   },
   webview: {
+    paid: "+{coins} coins earned!",
     step_follow: "Follow", step_like: "Like", step_comment: "Comment",
     stepDone: "done", stepWaiting: "waiting",
     waiting: "Waiting for the action…", detected: "Action detected ✓",

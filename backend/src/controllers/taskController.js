@@ -243,10 +243,23 @@ async function getMyTasks(req, res, next) {
 async function createTask(req, res, next) {
   const client = await pool.connect();
   try {
-    const { task_type, instagram_media_id, instagram_media_permalink,
+    const { task_type, instagram_media_permalink,
             instagram_media_thumbnail, instagram_media_caption, followers_wanted } = req.body;
     const sanitize = (s) => s ? String(s).replace(/[<>]/g, '').slice(0, 2000) : null;
     const slots = parseInt(followers_wanted, 10);
+
+    // The owner PASTES their post URL now — there is no in-app picker, because a
+    // passwordless account has no token to list posts with. The shortcode in the
+    // URL is a stable per-post identifier and stands in for the internal media id
+    // for show-once/earned_targets keying. A client may still send an explicit
+    // media id (older builds); prefer that, else derive it.
+    function shortcodeFrom(u) {
+      if (!u) return null;
+      const m = String(u).match(/instagram\.com\/(?:p|reel|tv)\/([A-Za-z0-9_-]+)/i);
+      return m ? m[1] : null;
+    }
+    const instagram_media_id = req.body.instagram_media_id
+      || shortcodeFrom(instagram_media_permalink);
 
     if (!slots || slots < 1) return res.status(400).json({ error: 'Slot count required' });
     // Enforced HERE, not just hidden in the UI: an older app build still has the type
@@ -261,7 +274,13 @@ async function createTask(req, res, next) {
     if (!['follow', 'like', 'comment', 'like_comment', 'full'].includes(task_type))
       return res.status(400).json({ error: 'Invalid task_type' });
     if (task_type !== 'follow' && !instagram_media_id)
-      return res.status(400).json({ error: 'instagram_media_id required for like/comment campaigns' });
+      return res.status(400).json({ error: 'Paste a valid Instagram post link.', code: 'BAD_POST_URL' });
+
+    // Canonicalise the permalink from the shortcode so a messy paste (tracking
+    // params, app links, no trailing slash) becomes a clean post URL for earners.
+    const canonicalPermalink = (task_type !== 'follow' && instagram_media_id)
+      ? `https://www.instagram.com/p/${instagram_media_id}/`
+      : (instagram_media_permalink || null);
 
     const acc = await client.query(
       'SELECT * FROM instagram_accounts WHERE id = $1',
@@ -291,7 +310,7 @@ async function createTask(req, res, next) {
     // campaign. The no-posts case is genuinely undetectable; repeated verification
     // failure is the only backstop there.
     {
-      let checkUrl = instagram_media_permalink ? String(instagram_media_permalink) : null;
+      let checkUrl = canonicalPermalink ? String(canonicalPermalink) : null;
       if (task_type === 'follow' && !checkUrl) {
         try {
           const tok = await instagram.getValidTokenForUser(req.userId);
@@ -385,7 +404,7 @@ async function createTask(req, res, next) {
       [req.userId, req.userId, task_type,
        task_type === 'follow' ? me.instagram_user_id : null,
        sanitize(instagram_media_id), sanitize(instagram_media_thumbnail),
-       sanitize(instagram_media_permalink), sanitize(instagram_media_caption),
+       sanitize(canonicalPermalink), sanitize(instagram_media_caption),
        taskReward, storedSlotCost, slots, ownerTier]
     );
 
@@ -510,14 +529,25 @@ async function verifyTask(req, res, next) {
     let startedAt;
     if (hasStart) {
       startedAt = new Date(task.ts_started_at).getTime();
-    } else {
+    } else if (started_at !== undefined && started_at !== null) {
       startedAt = Number(started_at);
-      if (!started_at || !Number.isFinite(startedAt) || startedAt > Date.now() || startedAt < Date.now() - 86400000)
+      if (!Number.isFinite(startedAt) || startedAt > Date.now() || startedAt < Date.now() - 86400000)
         return res.status(400).json({ error: 'Invalid started_at', code: 'INVALID_STARTED_AT' });
+    } else {
+      // No /start row and no client started_at. Legitimate for a receipt-driven
+      // auto-submit: the receipt itself carries observed_at. Anchor the delay
+      // window at now, which a receipt waives anyway.
+      startedAt = Date.now();
     }
 
     const appSettings = await settings.getSettings();
-    const delaySeconds = appSettings.completion_delay_seconds ?? 30;
+
+    // The completion delay is an anti-instant-claim guard for the HONOUR path —
+    // it makes a scripted claim wait. A WebView receipt is proof the action
+    // actually fired, so the timer is redundant and only adds friction. Waived
+    // when a receipt is present; still enforced otherwise.
+    const hasReceipt = !!(req.body && typeof req.body.receipt === 'object' && req.body.receipt);
+    const delaySeconds = hasReceipt ? 0 : (appSettings.completion_delay_seconds ?? 30);
     const elapsed = (Date.now() - startedAt) / 1000;
     if (elapsed < delaySeconds) {
       return res.status(400).json({
@@ -563,7 +593,12 @@ async function verifyTask(req, res, next) {
     //
     // Comment-anchored types are exempt for the original reason: a comment is
     // verified by its own content and needs no baseline.
+    // MUST_START required a /start baseline for follow/like so the API could read
+    // a count delta. A WebView receipt proves the action directly and needs no
+    // baseline, so a receipt waives it — otherwise the receipt-driven auto-submit
+    // (no manual /start) would be blocked. Without a receipt the gate stands.
     if (!degraded
+        && !hasReceipt
         && !['comment', 'like_comment', 'full'].includes(task.task_type)
         && !hasStart) {
       return res.status(409).json({

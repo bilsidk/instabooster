@@ -34,6 +34,7 @@ export default {
     earned: "आपने {reward} कॉइन कमाए।", notDetected: "नहीं मिला", reward: "कॉइन"
   },
   createCampaign: {
+    pastePost: "अपनी पोस्ट लिंक पेस्ट करें", pastePostHint: "Instagram में अपनी पोस्ट खोलें, ⋯ → लिंक कॉपी करें, और यहां पेस्ट करें.",
     title: "नया कैंपेन", campaignType: "कैंपेन का प्रकार",
     getFollowers: "फॉलोअर्स पाएं", getLikes: "लाइक्स पाएं", getComments: "कमेंट पाएं",
     likeComment: "लाइक + टिप्पणी",
@@ -75,6 +76,7 @@ export default {
     changed: "भाषा बदली गई", changedMsg: "ऐप की भाषा अपडेट हो गई।"
   },
   webview: {
+    paid: "+{coins} सिक्के कमाए!",
     step_follow: "फ़ॉलो करें", step_like: "लाइक", step_comment: "टिप्पणी",
     stepDone: "हो गया", stepWaiting: "प्रतीक्षा",
     waiting: "कार्रवाई की प्रतीक्षा…", detected: "कार्रवाई मिली ✓",

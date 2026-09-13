@@ -34,6 +34,7 @@ export default {
     earned: "ربحت {reward} عملة.", notDetected: "لم يُكتشف", reward: "عملات"
   },
   createCampaign: {
+    pastePost: "الصق رابط منشورك", pastePostHint: "افتح منشورك في انستغرام، اضغط ⋯ ← نسخ الرابط، والصقه هنا.",
     title: "حملة جديدة", campaignType: "نوع الحملة",
     getFollowers: "متابعون", getLikes: "إعجابات", getComments: "تعليقات",
     likeComment: "إعجاب + تعليق",
@@ -75,6 +76,7 @@ export default {
     changed: "تم تغيير اللغة", changedMsg: "تم تحديث لغة التطبيق."
   },
   webview: {
+    paid: "+{coins} عملة مكتسبة!",
     step_follow: "متابعة", step_like: "إعجاب", step_comment: "تعليق",
     stepDone: "تم", stepWaiting: "بالانتظار",
     waiting: "في انتظار الإجراء…", detected: "تم اكتشاف الإجراء ✓",

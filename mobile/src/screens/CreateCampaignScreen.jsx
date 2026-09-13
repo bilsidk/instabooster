@@ -14,26 +14,16 @@ export default function CreateCampaignScreen({ navigation }) {
   // farm-resistant, and the best value for a buyer.
   const [type, setType] = useState('like_comment');
   const [slots, setSlots] = useState('');
-  const [posts, setPosts] = useState([]);
-  const [selectedPost, setSelectedPost] = useState(null);
-  const [loadingPosts, setLoadingPosts] = useState(true);
+  const [postUrl, setPostUrl] = useState('');
   const [creating, setCreating] = useState(false);
   const [pricing, setPricing] = useState(null);
 
   useFocusEffect(useCallback(() => {
     (async () => {
-      setLoadingPosts(true);
       try {
-        const [postData, priceData] = await Promise.all([
-          api.getMyPosts(),
-          api.getPricing(),
-        ]);
-        setPosts(postData.posts || []);
-        setPricing(priceData);
+        setPricing(await api.getPricing());
       } catch (err) {
         Alert.alert(t('common.error'), err.message);
-      } finally {
-        setLoadingPosts(false);
       }
     })();
   }, []));
@@ -45,15 +35,15 @@ export default function CreateCampaignScreen({ navigation }) {
   const handleCreate = async () => {
     const n = Number(slots);
     if (!n || n < 1) { Alert.alert(t('createCampaign.error'), t('createCampaign.noSlots')); return; }
-    if (type !== 'follow' && !selectedPost) {
-      Alert.alert(t('createCampaign.error'), t('createCampaign.selectPost')); return;
+    if (type !== 'follow' && !/instagram\.com\/(p|reel|tv)\//i.test(postUrl)) {
+      Alert.alert(t('createCampaign.error'), t('createCampaign.pastePost')); return;
     }
     setCreating(true);
     try {
       const payload = {
         task_type: type,
         followers_wanted: n,
-        instagram_media_id: selectedPost || undefined,
+        instagram_media_permalink: type !== 'follow' ? postUrl.trim() : undefined,
       };
       const res = await api.createTask(payload);
       Alert.alert(
@@ -131,30 +121,22 @@ export default function CreateCampaignScreen({ navigation }) {
 
       {type !== 'follow' && (
         <>
-          <Text style={styles.sectionTitle}>{t('createCampaign.selectPost')}</Text>
-          {loadingPosts ? (
-            <ActivityIndicator color={colors.link} style={{ marginVertical: 20 }} />
-          ) : (
-            <FlatList
-              data={posts}
-              horizontal
-              keyExtractor={item => String(item.id)}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[styles.postThumb, selectedPost === item.id && styles.postThumbActive]}
-                  onPress={() => setSelectedPost(item.id)}
-                >
-                  <Text style={styles.postIcon}>📷</Text>
-                  <Text style={styles.postLabel} numberOfLines={2}>{item.caption?.slice(0, 20)}</Text>
-                </TouchableOpacity>
-              )}
-              ListEmptyComponent={<Text style={styles.noPosts}>{t('createCampaign.noPosts')}</Text>}
-            />
-          )}
+          <Text style={styles.sectionTitle}>{t('createCampaign.pastePost')}</Text>
+          <TextInput
+            style={styles.urlInput}
+            value={postUrl}
+            onChangeText={setPostUrl}
+            placeholder="https://www.instagram.com/p/..."
+            placeholderTextColor={colors.textSecondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+          />
+          <Text style={styles.urlHint}>{t('createCampaign.pastePostHint')}</Text>
         </>
       )}
 
-      <TouchableOpacity style={styles.createBtn} onPress={handleCreate} disabled={creating || loadingPosts}>
+      <TouchableOpacity style={styles.createBtn} onPress={handleCreate} disabled={creating}>
         <Text style={styles.createBtnText}>{creating ? t('common.loading') : t('createCampaign.create')}</Text>
       </TouchableOpacity>
     </View>
@@ -186,6 +168,8 @@ const styles = StyleSheet.create({
   postIcon: { fontSize: 24 },
   postLabel: { color: colors.textSecondary, fontSize: 9, marginTop: 4, textAlign: 'center' },
   noPosts: { color: colors.textSecondary, fontSize: 13 },
+  urlInput: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: borderRadius.md, color: colors.text, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14 },
+  urlHint: { color: colors.textSecondary, fontSize: 12, marginTop: 6 },
   createBtn: { backgroundColor: colors.primary, paddingVertical: 14, borderRadius: borderRadius.md, alignItems: 'center', marginTop: 24 },
   createBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

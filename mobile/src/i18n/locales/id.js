@@ -34,6 +34,7 @@ export default {
     earned: "Anda mendapat {reward} koin.", notDetected: "Tidak Terdeteksi", reward: "koin"
   },
   createCampaign: {
+    pastePost: "Tempel tautan postingan", pastePostHint: "Buka postinganmu di Instagram, ketuk ⋯ → Salin tautan, lalu tempel di sini.",
     title: "Kampanye Baru", campaignType: "Jenis Kampanye",
     getFollowers: "Dapatkan Pengikut", getLikes: "Dapatkan Suka", getComments: "Dapatkan Komentar",
     likeComment: "Suka + Komentar",
@@ -75,6 +76,7 @@ export default {
     changed: "Bahasa Diubah", changedMsg: "Bahasa aplikasi telah diperbarui."
   },
   webview: {
+    paid: "+{coins} koin diperoleh!",
     step_follow: "Ikuti", step_like: "Suka", step_comment: "Komentar",
     stepDone: "selesai", stepWaiting: "menunggu",
     waiting: "Menunggu tindakan…", detected: "Tindakan terdeteksi ✓",

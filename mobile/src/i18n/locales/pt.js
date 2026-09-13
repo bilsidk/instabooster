@@ -34,6 +34,7 @@ export default {
     earned: "Você ganhou {reward} moedas.", notDetected: "Não detectado", reward: "moedas"
   },
   createCampaign: {
+    pastePost: "Cole o link da sua publicação", pastePostHint: "Abra sua publicação no Instagram, toque em ⋯ → Copiar link e cole aqui.",
     title: "Nova campanha", campaignType: "Tipo de campanha",
     getFollowers: "Conseguir seguidores", getLikes: "Conseguir curtidas", getComments: "Conseguir comentários",
     likeComment: "Curtida + Comentário",
@@ -75,6 +76,7 @@ export default {
     changed: "Idioma alterado", changedMsg: "O idioma do aplicativo foi atualizado."
   },
   webview: {
+    paid: "+{coins} moedas ganhas!",
     step_follow: "Seguir", step_like: "Curtir", step_comment: "Comentar",
     stepDone: "feito", stepWaiting: "aguardando",
     waiting: "Aguardando a ação…", detected: "Ação detectada ✓",

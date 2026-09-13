@@ -17,14 +17,22 @@ import { WebView } from 'react-native-webview';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
 import { useI18n } from '../context/I18nContext';
 import { colors } from '../theme';
-import { buildInjectedJS, parseMessage, buildReceipt, componentsFor } from '../services/webviewReceipt';
+import { buildInjectedJS, parseMessage, parseViewer, buildReceipt, componentsFor } from '../services/webviewReceipt';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 export default function ActionWebViewScreen({ route, navigation }) {
-  const { url, taskType } = route.params;
+  const { url, taskType, task } = route.params;
   const { t } = useI18n();
+  const { refreshUser } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [observed, setObserved] = useState(null);
+  // idle | submitting | paid | failed | handle_mismatch
+  const [phase, setPhase] = useState('idle');
+  const [message, setMessage] = useState('');
+  const submittingRef = useRef(false);
+  const handleBoundRef = useRef(false);
 
   // A ref as well as state: the hardware-back handler and the unmount path both
   // read this, and neither can see a state update that has not re-rendered yet.
@@ -111,6 +119,24 @@ export default function ActionWebViewScreen({ route, navigation }) {
       }
     } catch (_) {}
 
+    // Who is logged in? Bind that handle to this account (once). If Instagram is
+    // signed in as a DIFFERENT account than this InstaBooster account is bound to,
+    // stop and tell the user — otherwise they would earn as an account they may
+    // not control, and the task would credit the wrong handle.
+    const viewer = parseViewer(event.nativeEvent.data);
+    if (viewer && !handleBoundRef.current) {
+      handleBoundRef.current = true;
+      api.bindHandle(viewer.username)
+        .catch((e) => {
+          if (e.code === 'HANDLE_MISMATCH' || e.code === 'HANDLE_TAKEN') {
+            setPhase('handle_mismatch');
+            setMessage(e.message);
+          }
+          // other errors: swallow, let the task proceed
+        });
+      return;
+    }
+
     const obs = parseMessage(event.nativeEvent.data, taskType);
     if (!obs) return; // inconclusive — keep watching, never downgrade a good one
 
@@ -128,6 +154,43 @@ export default function ActionWebViewScreen({ route, navigation }) {
 
     observedRef.current = { ...obs, components: Array.from(seenRef.current) };
     setObserved(observedRef.current);
+
+    // Issue 3: pay the moment every required action is green — no Verify button,
+    // no timer. The server still validates the receipt and is the real gate; this
+    // just removes the manual step. Guarded so the many messages Instagram fires
+    // per interaction cannot double-submit.
+    const need = componentsFor(taskType);
+    const have = Array.from(seenRef.current);
+    const complete = need.every((c) => have.includes(c));
+    if (complete && !submittingRef.current && phase === 'idle') {
+      autoSubmit();
+    }
+  };
+
+  const autoSubmit = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    deliveredRef.current = true;  // this screen owns delivery now; no setParams
+    setPhase('submitting');
+    try {
+      const receipt = buildReceipt(observedRef.current);
+      if (__DEV__) console.log('[WV-AUTOSUBMIT]', JSON.stringify(receipt));
+      const res = await api.verifyTask(task.id, null, receipt);
+      if (res.verified) {
+        setPhase('paid');
+        setMessage(t('webview.paid', { coins: res.coins_earned }));
+        await refreshUser().catch(() => {});
+        // Let the user see the confirmation, then return to the feed.
+        setTimeout(() => navigation.navigate('Feed'), 1400);
+      } else {
+        setPhase('failed');
+        setMessage(res.error || t('postDetail.notDetected'));
+      }
+    } catch (e) {
+      setPhase('failed');
+      setMessage(e.message || t('postDetail.notDetected'));
+      submittingRef.current = false;  // allow a retry on a transient failure
+    }
   };
 
   const finish = () => {
@@ -209,12 +272,37 @@ export default function ActionWebViewScreen({ route, navigation }) {
           })}
         </View>
 
-        <TouchableOpacity
-          style={[styles.doneBtn, !allDone && styles.doneBtnPending]}
-          onPress={finish}>
-          <Text style={styles.doneText}>{t('webview.done')}</Text>
-        </TouchableOpacity>
+        {/* No Verify button and no timer: the task pays itself the moment every
+            row is green (issue 3). The right-hand element reflects that state
+            instead of asking for a tap. */}
+        {phase === 'submitting' ? (
+          <View style={styles.doneBtn}><ActivityIndicator color="#fff" /></View>
+        ) : phase === 'paid' ? (
+          <View style={[styles.doneBtn, styles.doneBtnPaid]}>
+            <Text style={styles.doneText}>✓</Text>
+          </View>
+        ) : (
+          <TouchableOpacity style={styles.doneBtn} onPress={finish}>
+            <Text style={styles.doneText}>{t('webview.done')}</Text>
+          </TouchableOpacity>
+        )}
       </View>
+
+      {/* Terminal overlays. handle_mismatch and a hard failure both need the user
+          to read something before leaving, unlike the silent happy path. */}
+      {(phase === 'paid' || phase === 'failed' || phase === 'handle_mismatch') && (
+        <View style={styles.overlay}>
+          <Text style={styles.overlayIcon}>
+            {phase === 'paid' ? '🪙' : phase === 'handle_mismatch' ? '🔁' : '⚠️'}
+          </Text>
+          <Text style={styles.overlayText}>{message}</Text>
+          {phase !== 'paid' && (
+            <TouchableOpacity style={styles.overlayBtn} onPress={() => navigation.goBack()}>
+              <Text style={styles.doneText}>{t('common.back')}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -249,6 +337,18 @@ const styles = StyleSheet.create({
   // Dimmed until every step is done: leaving early forfeits the task, so the
   // button should not look like the obvious next tap while work remains.
   doneBtnPending: { opacity: 0.5 },
+  doneBtnPaid: { backgroundColor: colors.success },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.88)',
+    alignItems: 'center', justifyContent: 'center', padding: 32,
+  },
+  overlayIcon: { fontSize: 52, marginBottom: 14 },
+  overlayText: { color: '#fff', fontSize: 17, textAlign: 'center', lineHeight: 24 },
+  overlayBtn: {
+    marginTop: 22, backgroundColor: colors.primary,
+    paddingHorizontal: 26, paddingVertical: 12, borderRadius: 10,
+  },
   doneBtn: {
     backgroundColor: colors.primary,
     paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8,

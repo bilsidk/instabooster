@@ -34,6 +34,7 @@ export default {
     earned: "আপনি {reward} কয়েন উপার্জন করেছেন।", notDetected: "শনাক্ত হয়নি", reward: "কয়েন"
   },
   createCampaign: {
+    pastePost: "আপনার পোস্ট লিঙ্ক পেস্ট করুন", pastePostHint: "Instagram-এ আপনার পোস্ট খুলুন, ⋯ → লিঙ্ক কপি করুন, এবং এখানে পেস্ট করুন।",
     title: "নতুন ক্যাম্পেইন", campaignType: "ক্যাম্পেইনের ধরন",
     getFollowers: "ফলোয়ার পান", getLikes: "লাইক পান", getComments: "মন্তব্য পান",
     likeComment: "লাইক + মন্তব্য",
@@ -75,6 +76,7 @@ export default {
     changed: "ভাষা পরিবর্তিত হয়েছে", changedMsg: "অ্যাপের ভাষা আপডেট হয়েছে।"
   },
   webview: {
+    paid: "+{coins} কয়েন অর্জিত!",
     step_follow: "অনুসরণ", step_like: "লাইক", step_comment: "মন্তব্য",
     stepDone: "সম্পন্ন", stepWaiting: "অপেক্ষা",
     waiting: "কাজের অপেক্ষায়…", detected: "কাজ শনাক্ত হয়েছে ✓",

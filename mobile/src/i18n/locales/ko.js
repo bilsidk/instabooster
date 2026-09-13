@@ -34,6 +34,7 @@ export default {
     earned: "{reward}코인을 획득했습니다.", notDetected: "감지되지 않음", reward: "코인"
   },
   createCampaign: {
+    pastePost: "게시물 링크 붙여넣기", pastePostHint: "Instagram에서 게시물을 열고 ⋯ → 링크 복사를 누른 뒤 여기에 붙여넣으세요.",
     title: "새 캠페인", campaignType: "캠페인 유형",
     getFollowers: "팔로워 얻기", getLikes: "좋아요 얻기", getComments: "댓글 얻기",
     likeComment: "좋아요 + 댓글",
@@ -75,6 +76,7 @@ export default {
     changed: "언어가 변경되었습니다", changedMsg: "앱 언어가 업데이트되었습니다."
   },
   webview: {
+    paid: "+{coins} 코인 획득!",
     step_follow: "팔로우", step_like: "좋아요", step_comment: "댓글",
     stepDone: "완료", stepWaiting: "대기 중",
     waiting: "작업을 기다리는 중…", detected: "작업 감지됨 ✓",

@@ -34,6 +34,7 @@ export default {
     earned: "{reward} jeton kazandın.", notDetected: "Tespit Edilmedi", reward: "jeton"
   },
   createCampaign: {
+    pastePost: "Gönderi bağlantını yapıştır", pastePostHint: "Gönderini Instagram'da aç, ⋯ → Bağlantıyı kopyala'ya dokun ve buraya yapıştır.",
     title: "Yeni Kampanya", campaignType: "Kampanya Türü",
     getFollowers: "Takipçi Al", getLikes: "Beğeni Al", getComments: "Yorum Al",
     likeComment: "Beğeni + Yorum",
@@ -75,6 +76,7 @@ export default {
     changed: "Dil Değiştirildi", changedMsg: "Uygulama dili güncellendi."
   },
   webview: {
+    paid: "+{coins} coşun kazanıldı!",
     step_follow: "Takip et", step_like: "Beğen", step_comment: "Yorum yap",
     stepDone: "tamam", stepWaiting: "bekleniyor",
     waiting: "İşlem bekleniyor…", detected: "İşlem algılandı ✓",

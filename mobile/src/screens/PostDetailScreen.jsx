@@ -62,6 +62,7 @@ export default function PostDetailScreen({ route, navigation }) {
     navigation.navigate('ActionWebView', {
       url,
       taskType: task.task_type,
+      task,                    // the WebView now auto-submits, so it needs the id
       returnTo: 'PostDetail',
     });
 

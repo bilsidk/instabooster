@@ -1,5 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Config from 'react-native-config';
+import DeviceInfo from 'react-native-device-info';
+
+/**
+ * The hardware id (ANDROID_ID). Unlike getDeviceId's value, this survives a
+ * reinstall and app-data clear, so the server keys the account on it and one
+ * phone is one account. Best-effort: returns null on iOS/web or if it throws, and
+ * the server falls back to the random device id.
+ */
+export async function getHardwareId() {
+  try {
+    const id = await DeviceInfo.getAndroidId();
+    return typeof id === 'string' && id.length ? id : null;
+  } catch { return null; }
+}
 
 /**
  * The device id. Since passwordless sign-in landed this is an IDENTITY, not just
@@ -83,8 +97,14 @@ export const api = {
   // every call, so the app never shows a login screen.
   deviceSignIn: async (referral_code) => {
     const device_id = await getDeviceId();
-    return request('POST', '/auth/device', { device_id, referral_code });
+    const hw_id = await getHardwareId();
+    return request('POST', '/auth/device', { device_id, hw_id, referral_code });
   },
+
+  // Bind the Instagram handle the WebView saw logged in. Best-effort from the
+  // caller's view: a mismatch/taken is surfaced, anything else is swallowed so a
+  // transient failure never blocks the task.
+  bindHandle: (username) => request('POST', '/accounts/handle', { username }),
 
   getTasks: (type) => request('GET', `/tasks${type ? `?type=${encodeURIComponent(type)}` : ''}`),
   getMyTasks: () => request('GET', '/tasks/my'),
