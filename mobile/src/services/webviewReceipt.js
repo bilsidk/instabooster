@@ -38,6 +38,8 @@
  */
 const SIGNALS = {
   follow: [
+    // Legacy REST. Kept for older clients, but Instagram's current web app does
+    // NOT use these — confirmed by interception on a real device 2026-09-13.
     /\/web\/friendships\/\d+\/follow\/?/i,
     /\/api\/v1\/friendships\/create\/\d+/i,
     /\/friendships\/\d+\/follow/i,
@@ -47,15 +49,38 @@ const SIGNALS = {
     /\/api\/v1\/media\/\d+\/like\/?/i,
     /\/likes\/\d+\/like/i,
   ],
-  // Comment posting DOES have a recognisable endpoint, but a 200 only proves the
-  // POST was accepted — not that the comment persisted, matched what the campaign
-  // asked for, or was not deleted a second later. The old API path could prove all
-  // of that by naming the author. This is a genuine downgrade and the pricing
-  // should reflect it.
   comment: [
     /\/web\/comments\/\d+\/add\/?/i,
     /\/api\/v1\/media\/\d+\/comment\/?/i,
   ],
+};
+
+/**
+ * GraphQL operation names — how Instagram's web client ACTUALLY performs actions.
+ *
+ * Captured from a real device on 2026-09-13. Every action is POST /api/graphql,
+ * so the URL alone cannot tell a like from a page load; the operation name lives
+ * in the request BODY as fb_api_req_friendly_name, alongside a doc_id.
+ *
+ * Confirmed by interception:
+ *   like    usePolarisLikeMediaXIGLikeMutation      doc 27182485238052618
+ *   unlike  usePolarisLikeMediaXIGUnlikeMutation    doc 27345296031770102
+ *
+ * Matched on the NAME, not the doc_id: doc ids are build-specific and rotate with
+ * every Instagram release, while these names have been stable across the Polaris
+ * web client. Both are logged so a name change can be spotted from the doc id.
+ *
+ * UNLIKE is deliberately listed as a NEGATIVE signal rather than ignored — a user
+ * who likes and then immediately unlikes has not done the task, and treating the
+ * unlike as nothing would pay them anyway.
+ */
+const GRAPHQL_OPS = {
+  like:    { positive: [/PolarisLikeMediaXIGLikeMutation/i],
+             negative: [/PolarisLikeMediaXIGUnlikeMutation/i] },
+  follow:  { positive: [/PolarisFollowMutation/i, /FollowUserMutation/i, /XIGFollowMutation/i],
+             negative: [/PolarisUnfollowMutation/i, /UnfollowUserMutation/i] },
+  comment: { positive: [/PolarisCommentMutation/i, /XIGCommentMutation/i, /AddCommentMutation/i],
+             negative: [/DeleteCommentMutation/i] },
 };
 
 // Combo task types verify through their strongest component, mirroring the API
@@ -260,10 +285,25 @@ export function buildInjectedJS(taskType, opts = {}) {
   };
   XMLHttpRequest.prototype.send = function () {
     var xhr = this;
+    // Capture the POST BODY. Every Instagram action is now POST /api/graphql, so
+    // the URL cannot tell a like from a page load — the operation name and its
+    // variables live in the body. Truncated hard: these bodies carry session
+    // tokens (fb_dtsg, csrf) that must never leave the device, and we only need
+    // the operation name.
+    try {
+      var b = arguments[0];
+      if (typeof b === 'string' && window.__igDebug) {
+        var opName = b.match(new RegExp('fb_api_req_friendly_name=([A-Za-z0-9_]+)'));
+        var docId = b.match(new RegExp('doc_id=([0-9]+)'));
+        if (opName || docId) {
+          xhr.__igOp = (opName ? opName[1] : '') + (docId ? ' doc:' + docId[1] : '');
+        }
+      }
+    } catch (e) {}
     var hit = matches(xhr.__igUrl);
     xhr.addEventListener('loadend', function () {
       if (hit) report(xhr.__igUrl, xhr.status);
-      else reportUnmatched(xhr.__igUrl, xhr.status);
+      else reportUnmatched(xhr.__igUrl + (xhr.__igOp ? '  [' + xhr.__igOp + ']' : ''), xhr.status);
     });
     return origSend.apply(this, arguments);
   };
