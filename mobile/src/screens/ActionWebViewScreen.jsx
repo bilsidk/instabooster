@@ -34,6 +34,8 @@ export default function ActionWebViewScreen({ route, navigation }) {
   // debug:true in DEV so a failed verification leaves evidence in logcat rather
   // than silently producing a null receipt with nothing to inspect.
   const injected = buildInjectedJS(taskType, { debug: __DEV__ });
+  const webRef = useRef(null);
+  const bridgeProbed = useRef(false);
 
   /**
    * Deliver exactly once, whichever way the screen closes — the Done button,
@@ -91,6 +93,13 @@ export default function ActionWebViewScreen({ route, navigation }) {
     // against a real Instagram page, and this is the only way to see what actually
     // fires when a pattern does NOT match. Remove once the patterns are proven.
     if (__DEV__) console.log('[WV-RAW]', event.nativeEvent.data);
+    try {
+      const probe = JSON.parse(event.nativeEvent.data);
+      if (probe && probe.__igProbe) {
+        console.log('[WV-BRIDGE] postMessage WORKS. hooked=' + probe.hooked + ' href=' + probe.href);
+        return;
+      }
+    } catch (_) {}
 
     const obs = parseMessage(event.nativeEvent.data);
     if (!obs) return; // inconclusive — keep watching, never downgrade a good one
@@ -120,6 +129,19 @@ export default function ActionWebViewScreen({ route, navigation }) {
         // the second call covers SPA navigations.
         injectedJavaScriptBeforeContentLoaded={injected}
         injectedJavaScript={injected}
+        // Bridge smoke test. Four attempts produced NO messages at all, not even
+        // the heartbeat — so before blaming the patterns we have to know whether
+        // postMessage works here AT ALL. onLoadEnd runs native-side, so this
+        // fires regardless of what the injected script did.
+        onLoadProgress={__DEV__ ? (e) => {
+          if (e.nativeEvent.progress === 1 && !bridgeProbed.current) {
+            bridgeProbed.current = true;
+            webRef.current?.injectJavaScript(
+              'window.ReactNativeWebView.postMessage(JSON.stringify({__igProbe:true,href:location.href.slice(0,120),hooked:!!window.__igHooked}));true;'
+            );
+          }
+        } : undefined}
+        ref={webRef}
         onMessage={handleMessage}
         onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
         onLoadEnd={() => setLoading(false)}

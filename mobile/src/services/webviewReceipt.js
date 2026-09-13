@@ -134,13 +134,16 @@ export function buildInjectedJS(taskType, opts = {}) {
       }
       // Newer builds embed the viewer in a JSON blob in the document.
       var html = document.documentElement ? document.documentElement.innerHTML : '';
-      var m = html.match(/"viewer"\s*:\s*\{[^}]*"username"\s*:\s*"([A-Za-z0-9._]{1,30})"/);
+      // RegExp(), not a literal — see reportUnmatched. In a template literal every
+      // \s here collapsed to a bare s, so this matched "viewers*:s*{...} and never
+      // fired. It only LOOKED fine because the navAvatar fallback below caught it.
+      var m = html.match(new RegExp('"viewer"\\s*:\\s*\\{[^}]*"username"\\s*:\\s*"([A-Za-z0-9._]{1,30})"'));
       if (m) return { username: m[1], id: '', src: 'viewerBlob' };
       // Fallback: the profile link in the nav bar points at the logged-in user.
       var a = document.querySelector('a[href^="/"][role="link"] img[alt*="profile picture"]');
       if (a) {
         var alt = a.getAttribute('alt') || '';
-        var am = alt.match(/^([A-Za-z0-9._]{1,30})'s profile picture/);
+        var am = alt.match(new RegExp("^([A-Za-z0-9._]{1,30})'s profile picture"));
         if (am) return { username: am[1], id: '', src: 'navAvatar' };
       }
     } catch (e) {}
@@ -192,8 +195,14 @@ export function buildInjectedJS(taskType, opts = {}) {
     if (!window.__igDebug) return;
     try {
       var u = String(url);
-      if (!/\/(api|graphql|web)\//i.test(u)) return;
-      if (/\.(js|css|png|jpg|jpeg|webp|gif|svg|woff2?|mp4)(\?|$)/i.test(u)) return;
+      // Built with RegExp(), NOT literals. This whole script lives in a TEMPLATE
+      // LITERAL, where a backslash is consumed by the template before the browser
+      // ever sees it: /\/(api)\//i collapsed to //(api)//i, which JavaScript
+      // reads as a COMMENT. That broke the entire script, so window.__igHooked was
+      // never set and NOTHING was ever intercepted. RegExp() with a doubled
+      // backslash survives the template intact.
+      if (!new RegExp('\\/(api|graphql|web)\\/', 'i').test(u)) return;
+      if (new RegExp('\\.(js|css|png|jpg|jpeg|webp|gif|svg|woff2?|mp4)(\\?|$)', 'i').test(u)) return;
       window.ReactNativeWebView.postMessage(JSON.stringify({
         __igMiss: true, url: u.slice(0, 300), status: status
       }));
