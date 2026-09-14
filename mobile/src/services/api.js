@@ -111,6 +111,10 @@ export const api = {
   addTarget:    (handle) => request('POST', '/accounts/targets', { handle }),
   removeTarget: (id) => request('DELETE', `/accounts/targets/${id}`),
 
+  // Retention re-check: which of my completions to re-verify, and the results.
+  retentionDue:    () => request('GET', '/retention/due'),
+  retentionReport: (results) => request('POST', '/retention/report', { results }),
+
   getTasks: (type) => request('GET', `/tasks${type ? `?type=${encodeURIComponent(type)}` : ''}`),
   getMyTasks: () => request('GET', '/tasks/my'),
   createTask: (data) => request('POST', '/tasks', data),

@@ -15,6 +15,7 @@ import MyCampaignsScreen from '../screens/MyCampaignsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import AdminScreen from '../screens/AdminScreen';
 import WebViewDebugScreen from '../screens/WebViewDebugScreen';
+import RetentionChecker from '../components/RetentionChecker';
 import { colors } from '../theme';
 
 const Stack = createNativeStackNavigator();
@@ -154,5 +155,11 @@ export default function AppNavigator() {
 
   if (!user) return <AuthStack />;
 
-  return <MainTabs t={t} isAdmin={user.role === 'owner'} />;
+  return (
+    <>
+      <MainTabs t={t} isAdmin={user.role === 'owner'} />
+      {/* Off-screen retention re-check. Runs once per app open, silently. */}
+      <RetentionChecker />
+    </>
+  );
 }

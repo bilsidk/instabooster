@@ -211,6 +211,25 @@ ALTER TABLE instagram_accounts ADD COLUMN IF NOT EXISTS handle_verified_at TIMES
 -- Case-insensitive unique email. Partial, so the many existing OAuth rows with a
 -- NULL email do not collide with each other (in Postgres NULL != NULL for unique
 -- purposes, but being explicit here documents the intent and keeps the index small).
+-- ─── Retention re-check (2026-09-14) ────────────────────────────────────────
+-- A follow/like/comment that was paid can be UNDONE later (unfollow, unlike,
+-- delete). The audit could only re-check API-verified comments; everything now
+-- goes through the WebView, so nothing was re-checked. These columns drive an
+-- opportunistic re-check: when the user opens the app, a hidden WebView loads
+-- their recent targets and reports whether the action is still in place.
+--
+--   retention_state:  'ok' (default) | 'gone' (confirmed undone) | 'unreadable'
+--   retention_streak: consecutive 'gone' reads. A single flaky read must not
+--                     reclaim, so a reclaim needs RETENTION_GONE_STREAK in a row.
+--   next_recheck_at:  when this completion becomes eligible again (spreads load,
+--                     and a freshly paid action is not re-checked instantly).
+ALTER TABLE completions ADD COLUMN IF NOT EXISTS retention_state VARCHAR(12) DEFAULT 'ok';
+ALTER TABLE completions ADD COLUMN IF NOT EXISTS retention_streak INTEGER DEFAULT 0;
+ALTER TABLE completions ADD COLUMN IF NOT EXISTS next_recheck_at TIMESTAMPTZ;
+ALTER TABLE completions ADD COLUMN IF NOT EXISTS reclaimed_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_completions_recheck
+  ON completions(user_id, next_recheck_at) WHERE verify_status = 'verified';
+
 -- ─── Follow targets (2026-09-14) ────────────────────────────────────────────
 -- The accounts an owner can grow with a FOLLOW campaign. The first is their own
 -- bound handle (added on first bind); "+ Add account" registers more, so an

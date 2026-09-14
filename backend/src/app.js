@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 const authRoutes        = require('./routes/auth');
 const userRoutes        = require('./routes/users');
 const accountRoutes     = require('./routes/accounts');
+const retentionRoutes   = require('./routes/retention');
 const taskRoutes        = require('./routes/tasks');
 const transactionRoutes = require('./routes/transactions');
 const adminRoutes       = require('./routes/admin');
@@ -79,6 +80,7 @@ app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().
 app.use('/auth',         authLimiter,    authRoutes);
 app.use('/users',                        userRoutes);
 app.use('/accounts',                     accountRoutes);
+app.use('/retention',                    retentionRoutes);
 app.use('/tasks',        taskRoutes);
 app.use('/transactions',                 transactionRoutes);
 app.use('/admin',        adminLimiter,   adminRoutes);

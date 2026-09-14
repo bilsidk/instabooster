@@ -796,8 +796,8 @@ async function verifyTask(req, res, next) {
     const payout = surfaceReward(task.reward, device_id, appSettings);
 
     await dbc.query(
-      `INSERT INTO completions (task_id, user_id, instagram_user_id, verify_method, verify_status, coins_awarded)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO completions (task_id, user_id, instagram_user_id, verify_method, verify_status, coins_awarded, next_recheck_at)
+       VALUES ($1, $2, $3, $4, $5, $6, NOW() + INTERVAL '${cfg.RETENTION_FIRST_DELAY_HOURS} hours')`,
       [taskId, req.userId, task.doer_ig_id,
        verifyMethod, verifyMethod === 'api' ? 'verified' : 'pending', payout]
     );
