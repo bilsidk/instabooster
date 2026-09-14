@@ -146,17 +146,17 @@ export function buildInjectedJS(taskType, opts = {}) {
 
   var PATTERNS = ${JSON.stringify(patterns)}.map(function (s) { return new RegExp(s, 'i'); });
 
-  // Prove the script actually ran. Two attempts produced NO messages at all --
-  // not even misses -- which is indistinguishable from the script never being
-  // injected. Without this heartbeat there is no way to tell "hooks installed but
-  // nothing matched" from "hooks were never installed".
-  try {
-    window.ReactNativeWebView.postMessage(JSON.stringify({
-      __igHello: true, href: String(location.href).slice(0, 200),
-      hasFetch: typeof window.fetch === 'function',
-      patterns: PATTERNS.length
-    }));
-  } catch (e) {}
+  // Debug heartbeat — only when the host set __igDebug (DEV). Proves the script
+  // ran, which was needed to diagnose the "nothing intercepted" bugs.
+  if (window.__igDebug) {
+    try {
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        __igHello: true, href: String(location.href).slice(0, 200),
+        hasFetch: typeof window.fetch === 'function',
+        patterns: PATTERNS.length
+      }));
+    } catch (e) {}
+  }
 
   function matches(url) {
     try {
@@ -221,8 +221,7 @@ export function buildInjectedJS(taskType, opts = {}) {
   // long before the user taps anything, so it can never show whether a LIKE
   // produced traffic. This reports the running totals so the counts can be read
   // after the action instead.
-  setInterval(function () {
-    if (!window.__igDebug) return;
+  if (window.__igDebug) setInterval(function () {
     try {
       var f = window.__igFetchCalls || 0, x = window.__igXhrCalls || 0;
       if (f === window.__igLastF && x === window.__igLastX) return;  // only on change
@@ -277,7 +276,7 @@ export function buildInjectedJS(taskType, opts = {}) {
   var origFetch = window.fetch;
   if (origFetch) {
     window.fetch = function () {
-      window.__igFetchCalls = (window.__igFetchCalls || 0) + 1;
+      if (window.__igDebug) window.__igFetchCalls = (window.__igFetchCalls || 0) + 1;
       var url = (arguments[0] && arguments[0].url) ? arguments[0].url : arguments[0];
       var p = origFetch.apply(this, arguments);
       var hit = matches(url);
@@ -292,7 +291,7 @@ export function buildInjectedJS(taskType, opts = {}) {
   var origOpen = XMLHttpRequest.prototype.open;
   var origSend = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (m, u) {
-    window.__igXhrCalls = (window.__igXhrCalls || 0) + 1;
+    if (window.__igDebug) window.__igXhrCalls = (window.__igXhrCalls || 0) + 1;
     this.__igUrl = u;
     return origOpen.apply(this, arguments);
   };

@@ -110,11 +110,11 @@ export default function ActionWebViewScreen({ route, navigation }) {
     try {
       const probe = JSON.parse(event.nativeEvent.data);
       if (probe && probe.__igCounts) {
-        console.log('[WV-COUNTS] fetch=' + probe.fetchCalls + ' xhr=' + probe.xhrCalls + ' seen=' + probe.seen);
+        if (__DEV__) console.log('[WV-COUNTS] fetch=' + probe.fetchCalls + ' xhr=' + probe.xhrCalls + ' seen=' + probe.seen);
         return;
       }
       if (probe && probe.__igProbe) {
-        console.log('[WV-BRIDGE] hooked=' + probe.hooked + ' fetch=' + probe.fetchCalls + ' xhr=' + probe.xhrCalls + ' seen=' + probe.seen + ' href=' + probe.href);
+        if (__DEV__) console.log('[WV-BRIDGE] hooked=' + probe.hooked + ' fetch=' + probe.fetchCalls + ' xhr=' + probe.xhrCalls + ' seen=' + probe.seen + ' href=' + probe.href);
         return;
       }
     } catch (_) {}
