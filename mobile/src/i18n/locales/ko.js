@@ -35,6 +35,7 @@ export default {
     earned: "{reward}코인을 획득했습니다.", notDetected: "감지되지 않음", reward: "코인"
   },
   createCampaign: {
+    growAccount: "어느 계정을 성장시킬까요?", addAccount: "계정 추가", addAccountHint: "Instagram 사용자 이름 입력", pickAccount: "계정을 선택하세요", you: "나",
     pastePost: "게시물 링크 붙여넣기", pastePostHint: "Instagram에서 게시물을 열고 ⋯ → 링크 복사를 누른 뒤 여기에 붙여넣으세요.",
     title: "새 캠페인", campaignType: "캠페인 유형",
     getFollowers: "팔로워 얻기", getLikes: "좋아요 얻기", getComments: "댓글 얻기",

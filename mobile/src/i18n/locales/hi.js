@@ -35,6 +35,7 @@ export default {
     earned: "आपने {reward} कॉइन कमाए।", notDetected: "नहीं मिला", reward: "कॉइन"
   },
   createCampaign: {
+    growAccount: "कौन सा खाता बढ़ाएं?", addAccount: "खाता जोड़ें", addAccountHint: "Instagram यूज़रनेम दर्ज करें", pickAccount: "एक खाता चुनें", you: "आप",
     pastePost: "अपनी पोस्ट लिंक पेस्ट करें", pastePostHint: "Instagram में अपनी पोस्ट खोलें, ⋯ → लिंक कॉपी करें, और यहां पेस्ट करें.",
     title: "नया कैंपेन", campaignType: "कैंपेन का प्रकार",
     getFollowers: "फॉलोअर्स पाएं", getLikes: "लाइक्स पाएं", getComments: "कमेंट पाएं",

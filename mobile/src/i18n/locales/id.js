@@ -35,6 +35,7 @@ export default {
     earned: "Anda mendapat {reward} koin.", notDetected: "Tidak Terdeteksi", reward: "koin"
   },
   createCampaign: {
+    growAccount: "Kembangkan akun mana?", addAccount: "Tambah akun", addAccountHint: "Masukkan username Instagram", pickAccount: "Pilih akun", you: "kamu",
     pastePost: "Tempel tautan postingan", pastePostHint: "Buka postinganmu di Instagram, ketuk ⋯ → Salin tautan, lalu tempel di sini.",
     title: "Kampanye Baru", campaignType: "Jenis Kampanye",
     getFollowers: "Dapatkan Pengikut", getLikes: "Dapatkan Suka", getComments: "Dapatkan Komentar",

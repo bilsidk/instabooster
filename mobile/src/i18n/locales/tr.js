@@ -35,6 +35,7 @@ export default {
     earned: "{reward} jeton kazandın.", notDetected: "Tespit Edilmedi", reward: "jeton"
   },
   createCampaign: {
+    growAccount: "Hangi hesap büyüsün?", addAccount: "Hesap ekle", addAccountHint: "Instagram kullanıcı adını girin", pickAccount: "Bir hesap seç", you: "sen",
     pastePost: "Gönderi bağlantını yapıştır", pastePostHint: "Gönderini Instagram'da aç, ⋯ → Bağlantıyı kopyala'ya dokun ve buraya yapıştır.",
     title: "Yeni Kampanya", campaignType: "Kampanya Türü",
     getFollowers: "Takipçi Al", getLikes: "Beğeni Al", getComments: "Yorum Al",

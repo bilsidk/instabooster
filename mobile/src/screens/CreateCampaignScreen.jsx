@@ -17,11 +17,19 @@ export default function CreateCampaignScreen({ navigation }) {
   const [postUrl, setPostUrl] = useState('');
   const [creating, setCreating] = useState(false);
   const [pricing, setPricing] = useState(null);
+  // Follow targets: the accounts this owner can grow. Loaded for follow campaigns.
+  const [targets, setTargets] = useState([]);
+  const [selectedTarget, setSelectedTarget] = useState(null);
 
   useFocusEffect(useCallback(() => {
     (async () => {
       try {
-        setPricing(await api.getPricing());
+        const [price, tgt] = await Promise.all([api.getPricing(), api.listTargets().catch(() => ({ targets: [] }))]);
+        setPricing(price);
+        const list = tgt.targets || [];
+        setTargets(list);
+        const def = list.find((x) => x.is_default) || list[0];
+        if (def) setSelectedTarget(def.handle);
       } catch (err) {
         Alert.alert(t('common.error'), err.message);
       }
@@ -32,11 +40,42 @@ export default function CreateCampaignScreen({ navigation }) {
   const earnerReward = pricing ? (pricing[type]?.reward ?? 0) : 0;
   const totalCost = slotCost * (Number(slots) || 0);
 
+  const addTarget = () => {
+    Alert.prompt
+      ? Alert.prompt(t('createCampaign.addAccount'), t('createCampaign.addAccountHint'), async (val) => {
+          if (!val) return;
+          try {
+            const res = await api.addTarget(val);
+            setTargets((prev) => prev.some((x) => x.handle === res.target.handle) ? prev : [...prev, res.target]);
+            setSelectedTarget(res.target.handle);
+          } catch (e) { Alert.alert(t('common.error'), e.message); }
+        }, 'plain-text', '', 'default')
+      : promptAddAndroid();
+  };
+
+  // Alert.prompt is iOS-only; on Android use a tiny inline input via state.
+  const [showAdd, setShowAdd] = useState(false);
+  const [newHandle, setNewHandle] = useState('');
+  const promptAddAndroid = () => setShowAdd(true);
+  const submitAddAndroid = async () => {
+    const val = newHandle.trim();
+    if (!val) { setShowAdd(false); return; }
+    try {
+      const res = await api.addTarget(val);
+      setTargets((prev) => prev.some((x) => x.handle === res.target.handle) ? prev : [...prev, res.target]);
+      setSelectedTarget(res.target.handle);
+    } catch (e) { Alert.alert(t('common.error'), e.message); }
+    setNewHandle(''); setShowAdd(false);
+  };
+
   const handleCreate = async () => {
     const n = Number(slots);
     if (!n || n < 1) { Alert.alert(t('createCampaign.error'), t('createCampaign.noSlots')); return; }
     if (type !== 'follow' && !/instagram\.com\/(p|reel|tv)\//i.test(postUrl)) {
       Alert.alert(t('createCampaign.error'), t('createCampaign.pastePost')); return;
+    }
+    if (type === 'follow' && !selectedTarget) {
+      Alert.alert(t('createCampaign.error'), t('createCampaign.pickAccount')); return;
     }
     setCreating(true);
     try {
@@ -44,6 +83,7 @@ export default function CreateCampaignScreen({ navigation }) {
         task_type: type,
         followers_wanted: n,
         instagram_media_permalink: type !== 'follow' ? postUrl.trim() : undefined,
+        target_handle: type === 'follow' ? selectedTarget : undefined,
       };
       const res = await api.createTask(payload);
       Alert.alert(
@@ -119,6 +159,44 @@ export default function CreateCampaignScreen({ navigation }) {
         </View>
       )}
 
+      {type === 'follow' && (
+        <>
+          <Text style={styles.sectionTitle}>{t('createCampaign.growAccount')}</Text>
+          {targets.map((tg) => (
+            <TouchableOpacity
+              key={tg.handle}
+              style={[styles.targetRow, selectedTarget === tg.handle && styles.targetRowActive]}
+              onPress={() => setSelectedTarget(tg.handle)}>
+              <Text style={styles.targetRadio}>{selectedTarget === tg.handle ? '◉' : '○'}</Text>
+              <Text style={styles.targetHandle}>@{tg.handle}</Text>
+              {tg.is_default && <Text style={styles.targetDefault}>{t('createCampaign.you')}</Text>}
+            </TouchableOpacity>
+          ))}
+          {showAdd ? (
+            <View style={styles.addRow}>
+              <TextInput
+                style={styles.addInput}
+                value={newHandle}
+                onChangeText={setNewHandle}
+                placeholder="username"
+                placeholderTextColor={colors.textSecondary}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoFocus
+                onSubmitEditing={submitAddAndroid}
+              />
+              <TouchableOpacity style={styles.addOk} onPress={submitAddAndroid}>
+                <Text style={styles.addOkText}>{t('common.ok')}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity style={styles.addBtn} onPress={addTarget}>
+              <Text style={styles.addBtnText}>+ {t('createCampaign.addAccount')}</Text>
+            </TouchableOpacity>
+          )}
+        </>
+      )}
+
       {type !== 'follow' && (
         <>
           <Text style={styles.sectionTitle}>{t('createCampaign.pastePost')}</Text>
@@ -170,6 +248,17 @@ const styles = StyleSheet.create({
   noPosts: { color: colors.textSecondary, fontSize: 13 },
   urlInput: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: borderRadius.md, color: colors.text, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14 },
   urlHint: { color: colors.textSecondary, fontSize: 12, marginTop: 6 },
+  targetRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border, borderRadius: borderRadius.md, marginBottom: 8, backgroundColor: colors.surface },
+  targetRowActive: { borderColor: colors.primary },
+  targetRadio: { color: colors.primary, fontSize: 18, marginRight: 10 },
+  targetHandle: { color: colors.text, fontSize: 15, flex: 1 },
+  targetDefault: { color: colors.textSecondary, fontSize: 12 },
+  addBtn: { paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.primary, borderRadius: borderRadius.md, borderStyle: 'dashed' },
+  addBtnText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  addInput: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: borderRadius.md, color: colors.text, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14 },
+  addOk: { backgroundColor: colors.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: borderRadius.md },
+  addOkText: { color: '#fff', fontWeight: '700' },
   createBtn: { backgroundColor: colors.primary, paddingVertical: 14, borderRadius: borderRadius.md, alignItems: 'center', marginTop: 24 },
   createBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

@@ -35,6 +35,7 @@ export default {
     earned: "Вы заработали {reward} монет.", notDetected: "Не обнаружено", reward: "монет"
   },
   createCampaign: {
+    growAccount: "Какой аккаунт развивать?", addAccount: "Добавить аккаунт", addAccountHint: "Введите имя пользователя Instagram", pickAccount: "Выберите аккаунт", you: "вы",
     pastePost: "Вставьте ссылку на публикацию", pastePostHint: "Откройте публикацию в Instagram, нажмите ⋯ → Копировать ссылку и вставьте сюда.",
     title: "Новая кампания", campaignType: "Тип кампании",
     getFollowers: "Подписчики", getLikes: "Лайки", getComments: "Комментарии",

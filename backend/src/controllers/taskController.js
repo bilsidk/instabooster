@@ -135,6 +135,7 @@ async function getAvailableTasks(req, res, next) {
               t.instagram_media_id, t.instagram_media_thumbnail, t.instagram_media_permalink,
               t.instagram_media_caption, t.created_at,
               ia.username AS owner_username, ia.profile_pic_url AS owner_profile_pic,
+              t.target_handle AS target_handle,
               ia.role AS owner_role,
               CASE ia.role WHEN 'owner' THEN 1 WHEN 'premium' THEN 2 ELSE 3 END AS tier,
               CASE WHEN COALESCE(t.total_slots, t.remaining_slots) > 0
@@ -244,7 +245,8 @@ async function createTask(req, res, next) {
   const client = await pool.connect();
   try {
     const { task_type, instagram_media_permalink,
-            instagram_media_thumbnail, instagram_media_caption, followers_wanted } = req.body;
+            instagram_media_thumbnail, instagram_media_caption, followers_wanted,
+            target_handle: reqTargetHandle } = req.body;
     const sanitize = (s) => s ? String(s).replace(/[<>]/g, '').slice(0, 2000) : null;
     const slots = parseInt(followers_wanted, 10);
 
@@ -292,6 +294,24 @@ async function createTask(req, res, next) {
     const me = acc.rows[0];
     if (me.is_banned)
       return res.status(403).json({ error: me.ban_reason || 'Account suspended', code: 'BANNED' });
+
+    // For a follow campaign the earner follows a HANDLE. Default is the owner's
+    // own username; if the owner chose another from their follow-target list, use
+    // that — but only if it is really in their list, so a client cannot inject an
+    // arbitrary handle here. NULL means "the owner's own account".
+    let followTargetHandle = null;
+    if (task_type === 'follow') {
+      const chosen = typeof reqTargetHandle === 'string'
+        ? reqTargetHandle.trim().toLowerCase().replace(/^@/, '') : '';
+      if (chosen && chosen !== String(me.username).toLowerCase()) {
+        const owned = await client.query(
+          'SELECT 1 FROM follow_targets WHERE account_id = $1 AND handle = $2', [req.userId, chosen]);
+        if (!owned.rows.length) {
+          return res.status(400).json({ error: 'That account is not in your list.', code: 'BAD_TARGET' });
+        }
+        followTargetHandle = chosen;
+      }
+    }
 
     // ── Private-account gate ────────────────────────────────────────────────
     // A private account breaks every task type: follows become REQUESTS the owner
@@ -397,12 +417,13 @@ async function createTask(req, res, next) {
 
     const taskRes = await client.query(
       `INSERT INTO tasks (user_id, account_id, task_type,
-          target_instagram_user_id, instagram_media_id, instagram_media_thumbnail,
+          target_instagram_user_id, target_handle, instagram_media_id, instagram_media_thumbnail,
           instagram_media_permalink, instagram_media_caption,
           reward, slot_cost, remaining_slots, total_slots, owner_tier)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$12) RETURNING *`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,$13) RETURNING *`,
       [req.userId, req.userId, task_type,
        task_type === 'follow' ? me.instagram_user_id : null,
+       followTargetHandle,
        sanitize(instagram_media_id), sanitize(instagram_media_thumbnail),
        sanitize(canonicalPermalink), sanitize(instagram_media_caption),
        taskReward, storedSlotCost, slots, ownerTier]

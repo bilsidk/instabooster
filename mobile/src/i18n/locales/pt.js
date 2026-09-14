@@ -35,6 +35,7 @@ export default {
     earned: "Você ganhou {reward} moedas.", notDetected: "Não detectado", reward: "moedas"
   },
   createCampaign: {
+    growAccount: "Qual conta crescer?", addAccount: "Adicionar conta", addAccountHint: "Digite o nome de usuário do Instagram", pickAccount: "Escolha uma conta", you: "você",
     pastePost: "Cole o link da sua publicação", pastePostHint: "Abra sua publicação no Instagram, toque em ⋯ → Copiar link e cole aqui.",
     title: "Nova campanha", campaignType: "Tipo de campanha",
     getFollowers: "Conseguir seguidores", getLikes: "Conseguir curtidas", getComments: "Conseguir comentários",

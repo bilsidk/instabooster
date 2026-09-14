@@ -112,6 +112,13 @@ async function bindHandle(req, res, next) {
       }
       throw err;
     }
+    // Seed the follow-target list with this handle as the default, so a follow
+    // campaign can grow the owner's own account with no extra step.
+    await pool.query(
+      `INSERT INTO follow_targets (account_id, handle, is_default)
+       VALUES ($1, $2, TRUE) ON CONFLICT (account_id, handle) DO NOTHING`,
+      [req.userId, handle]);
+
     // Re-read the role so the app knows whether to show admin (a bound owner
     // handle just promoted it).
     const after = await pool.query('SELECT role FROM instagram_accounts WHERE id = $1', [req.userId]);
@@ -119,4 +126,58 @@ async function bindHandle(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { getMyPosts, disconnect, bindHandle };
+/**
+ * Follow-target list: the accounts an owner can grow with a follow campaign.
+ * The first (their bound handle) is the default; more can be added.
+ */
+const TARGET_HANDLE_RE = /^[a-z0-9._]{1,30}$/;
+
+async function listTargets(req, res, next) {
+  try {
+    const r = await pool.query(
+      'SELECT id, handle, is_default FROM follow_targets WHERE account_id = $1 ORDER BY is_default DESC, created_at ASC',
+      [req.userId]);
+    res.json({ targets: r.rows });
+  } catch (err) { next(err); }
+}
+
+async function addTarget(req, res, next) {
+  try {
+    const raw = req.body && req.body.handle;
+    const handle = typeof raw === 'string'
+      ? raw.trim().toLowerCase().replace(/^@/, '').replace(/instagram\.com\//i, '')
+      : '';
+    if (!TARGET_HANDLE_RE.test(handle)) {
+      return res.status(400).json({ error: 'Enter a valid Instagram username.', code: 'BAD_HANDLE' });
+    }
+    // A soft cap keeps one account from registering thousands of handles.
+    const count = await pool.query('SELECT COUNT(*) n FROM follow_targets WHERE account_id = $1', [req.userId]);
+    if (parseInt(count.rows[0].n, 10) >= 20) {
+      return res.status(400).json({ error: 'You can add up to 20 accounts.', code: 'TARGET_LIMIT' });
+    }
+    const r = await pool.query(
+      `INSERT INTO follow_targets (account_id, handle) VALUES ($1, $2)
+       ON CONFLICT (account_id, handle) DO NOTHING
+       RETURNING id, handle, is_default`,
+      [req.userId, handle]);
+    // Already present is fine — return the existing row.
+    const row = r.rows[0] || (await pool.query(
+      'SELECT id, handle, is_default FROM follow_targets WHERE account_id = $1 AND handle = $2',
+      [req.userId, handle])).rows[0];
+    res.json({ target: row });
+  } catch (err) { next(err); }
+}
+
+async function removeTarget(req, res, next) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    // The default (the owner's own bound handle) cannot be removed.
+    const r = await pool.query(
+      'DELETE FROM follow_targets WHERE id = $1 AND account_id = $2 AND is_default IS NOT TRUE RETURNING id',
+      [id, req.userId]);
+    if (!r.rows.length) return res.status(400).json({ error: 'Cannot remove that account.', code: 'CANNOT_REMOVE' });
+    res.json({ removed: id });
+  } catch (err) { next(err); }
+}
+
+module.exports = { getMyPosts, disconnect, bindHandle, listTargets, addTarget, removeTarget };

@@ -35,6 +35,7 @@ export default {
     earned: "你赚到了{reward}金币。", notDetected: "未检测到", reward: "金币"
   },
   createCampaign: {
+    growAccount: "要增长哪个账号？", addAccount: "添加账号", addAccountHint: "输入 Instagram 用户名", pickAccount: "选择一个账号", you: "你",
     pastePost: "粘贴你的帖子链接", pastePostHint: "在 Instagram 中打开你的帖子，点击 ⋯ → 复制链接，然后粘贴到这里。",
     title: "新活动", campaignType: "活动类型",
     getFollowers: "获取粉丝", getLikes: "获取点赞", getComments: "获取评论",

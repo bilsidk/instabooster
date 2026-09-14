@@ -28,7 +28,12 @@ export default function PostDetailScreen({ route, navigation }) {
   };
 
   const openTask = () => {
-    const url = task.instagram_media_permalink || `https://instagram.com/${task.owner_username}`;
+    // Follow campaigns can target a chosen account (task.target_handle) rather
+    // than the owner's own. Fall back to the owner's handle, then the media link.
+    const followHandle = task.target_handle || task.owner_username;
+    const url = task.task_type === 'follow'
+      ? `https://instagram.com/${followHandle}`
+      : (task.instagram_media_permalink || `https://instagram.com/${task.owner_username}`);
     // The WebView owns verification now: it watches the action and auto-submits,
     // so nothing needs to come back to this screen.
     navigation.navigate('ActionWebView', {

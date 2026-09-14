@@ -211,6 +211,27 @@ ALTER TABLE instagram_accounts ADD COLUMN IF NOT EXISTS handle_verified_at TIMES
 -- Case-insensitive unique email. Partial, so the many existing OAuth rows with a
 -- NULL email do not collide with each other (in Postgres NULL != NULL for unique
 -- purposes, but being explicit here documents the intent and keeps the index small).
+-- ─── Follow targets (2026-09-14) ────────────────────────────────────────────
+-- The accounts an owner can grow with a FOLLOW campaign. The first is their own
+-- bound handle (added on first bind); "+ Add account" registers more, so an
+-- owner can run growth for pages other than their own. A typed handle is
+-- accepted as-is — the owner spends their own coins, so a wrong handle is their
+-- loss, matching the paste-a-URL model for like/comment.
+CREATE TABLE IF NOT EXISTS follow_targets (
+  id         SERIAL PRIMARY KEY,
+  account_id INTEGER NOT NULL REFERENCES instagram_accounts(id) ON DELETE CASCADE,
+  handle     VARCHAR(30) NOT NULL,
+  is_default BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (account_id, handle)
+);
+CREATE INDEX IF NOT EXISTS idx_follow_targets_account ON follow_targets(account_id);
+
+-- A follow campaign can point at a chosen target handle rather than the owner's
+-- own. NULL keeps the old behaviour (target = owner). Stored on the task so the
+-- feed can build the follow URL from it.
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS target_handle VARCHAR(30);
+
 -- ─── One device, one Instagram handle (2026-09-13) ──────────────────────────
 -- hw_bound: this account has signed in with a HARDWARE id, i.e. it is the phone
 -- app. Such an account must present a WebView receipt to be paid, whatever

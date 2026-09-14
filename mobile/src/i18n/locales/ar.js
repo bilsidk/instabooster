@@ -35,6 +35,7 @@ export default {
     earned: "ربحت {reward} عملة.", notDetected: "لم يُكتشف", reward: "عملات"
   },
   createCampaign: {
+    growAccount: "أي حساب تريد تنميته؟", addAccount: "إضافة حساب", addAccountHint: "أدخل اسم مستخدم انستغرام", pickAccount: "اختر حسابًا", you: "أنت",
     pastePost: "الصق رابط منشورك", pastePostHint: "افتح منشورك في انستغرام، اضغط ⋯ ← نسخ الرابط، والصقه هنا.",
     title: "حملة جديدة", campaignType: "نوع الحملة",
     getFollowers: "متابعون", getLikes: "إعجابات", getComments: "تعليقات",

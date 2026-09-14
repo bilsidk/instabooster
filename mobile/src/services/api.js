@@ -106,6 +106,11 @@ export const api = {
   // transient failure never blocks the task.
   bindHandle: (username) => request('POST', '/accounts/handle', { username }),
 
+  // Follow-target accounts the owner can grow.
+  listTargets:  () => request('GET', '/accounts/targets'),
+  addTarget:    (handle) => request('POST', '/accounts/targets', { handle }),
+  removeTarget: (id) => request('DELETE', `/accounts/targets/${id}`),
+
   getTasks: (type) => request('GET', `/tasks${type ? `?type=${encodeURIComponent(type)}` : ''}`),
   getMyTasks: () => request('GET', '/tasks/my'),
   createTask: (data) => request('POST', '/tasks', data),
