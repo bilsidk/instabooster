@@ -1,4 +1,4 @@
-package com.instabooster
+package com.instabooster.app
 
 import android.app.Application
 import com.facebook.react.PackageList

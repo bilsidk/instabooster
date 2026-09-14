@@ -1,4 +1,4 @@
-package com.instabooster
+package com.instabooster.app
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
