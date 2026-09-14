@@ -25,6 +25,7 @@ export default {
     empty: "Görev yok\nYenilemek için çek", slots: "yer kaldı"
   },
   postDetail: {
+    autoPayHint: "Açılan uygulamada yap — tamamlanır tamamlanmaz otomatik ödenir.",
     howToComplete: "Nasıl Tamamlanır",
     followSteps: "1. Profili aç\n2. Takip Et'e dokun\n3. Geri dön ve doğrula",
     likeSteps: "1. Gönderiyi aç\n2. Kalbe dokun\n3. Geri dön ve doğrula",

@@ -25,6 +25,7 @@ export default {
     empty: "Tidak ada tugas\nTarik untuk muat ulang", slots: "slot tersisa"
   },
   postDetail: {
+    autoPayHint: "Lakukan di aplikasi yang terbuka — kamu dibayar otomatis begitu selesai.",
     howToComplete: "Cara Menyelesaikan",
     followSteps: "1. Buka profil\n2. Ketuk Ikuti\n3. Kembali dan verifikasi",
     likeSteps: "1. Buka postingan\n2. Ketuk hati\n3. Kembali dan verifikasi",

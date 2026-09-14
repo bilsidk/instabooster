@@ -25,6 +25,7 @@ export default {
     empty: "No hay tareas disponibles\nDesliza para actualizar", slots: "plazas restantes"
   },
   postDetail: {
+    autoPayHint: "Házlo en la app que se abre: se te pagará automáticamente en cuanto termines.",
     howToComplete: "Cómo completar",
     followSteps: "1. Abre el perfil\n2. Toca Seguir\n3. Regresa y verifica",
     likeSteps: "1. Abre la publicación\n2. Toca el corazón\n3. Regresa y verifica",

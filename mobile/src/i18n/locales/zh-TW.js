@@ -25,6 +25,7 @@ export default {
     empty: "沒有任務\n下拉更新", slots: "剩餘名額"
   },
   postDetail: {
+    autoPayHint: "在開啟的頁面中完成 — 完成後會自動發放獎勵。",
     howToComplete: "如何完成",
     followSteps: "1. 開啟主頁\n2. 點擊追蹤\n3. 返回並驗證",
     likeSteps: "1. 開啟貼文\n2. 點擊愛心\n3. 返回並驗證",

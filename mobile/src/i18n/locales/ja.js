@@ -25,6 +25,7 @@ export default {
     empty: "タスクなし\n引っ張って更新", slots: "残りスロット"
   },
   postDetail: {
+    autoPayHint: "開いたアプリで実行してください — 完了すると自動で報酬が支払われます。",
     howToComplete: "完了方法",
     followSteps: "1. プロフィールを開く\n2. フォローをタップ\n3. 戻って確認",
     likeSteps: "1. 投稿を開く\n2. ハートをタップ\n3. 戻って確認",

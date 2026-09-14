@@ -25,6 +25,7 @@ export default {
     empty: "Aucune tâche disponible\nTirer pour actualiser", slots: "places restantes"
   },
   postDetail: {
+    autoPayHint: "Faites-le dans l'appli qui s'ouvre — vous serez payé automatiquement dès que c'est fait.",
     howToComplete: "Comment compléter",
     followSteps: "1. Ouvrez le profil\n2. Appuyez sur Suivre\n3. Revenez et vérifiez",
     likeSteps: "1. Ouvrez la publication\n2. Appuyez sur le cœur\n3. Revenez et vérifiez",

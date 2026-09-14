@@ -1,125 +1,24 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import {
-  View, Text, Image, TouchableOpacity, StyleSheet, Alert,
-  ScrollView, ActivityIndicator,
+  View, Text, Image, TouchableOpacity, StyleSheet, ScrollView,
 } from 'react-native';
-import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
-import api from '../services/api';
 import { colors, borderRadius } from '../theme';
 
+/**
+ * The task intro screen. Since verification became auto-pay-on-green, this screen
+ * no longer verifies anything: it explains the task and opens the in-app WebView,
+ * which watches the action and pays the moment every step is green.
+ *
+ * Gone with that: the manual Verify button, the countdown, and the "wait Ns"
+ * slow-down alert. The server also waives the completion delay when a receipt is
+ * present, so the timer had no effect on the real path anyway — it was pure
+ * friction.
+ */
 export default function PostDetailScreen({ route, navigation }) {
   const { task } = route.params;
   const { t } = useI18n();
-  const { refreshUser } = useAuth();
 
-  const [status, setStatus] = useState('idle');   // idle | countdown | ready | verifying | done | failed
-  const [countdown, setCountdown] = useState(0);
-  const [errorMsg, setErrorMsg] = useState('');
-  const startedAtRef = useRef(null);
-  const timerRef = useRef(null);
-  // The WebView observation, carried from ActionWebViewScreen to handleVerify.
-  const receiptRef = useRef(null);
-
-  const FALLBACK_DELAY_SECONDS = 30;
-
-  useEffect(() => {
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, []);
-
-  // ActionWebViewScreen writes the observation back onto THIS screen's params.
-  useEffect(() => {
-    if (route.params?.receipt !== undefined) {
-      receiptRef.current = route.params.receipt;
-    }
-  }, [route.params?.receipt]);
-
-  const startCountdown = (seconds) => {
-    setStatus('countdown');
-    setCountdown(seconds);
-    timerRef.current = setInterval(() => {
-      setCountdown(prev => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current);
-          setStatus('ready');
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  };
-
-  const handleOpen = () => {
-    const url = task.instagram_media_permalink || `https://instagram.com/${task.owner_username}`;
-
-    // In-app WebView, not Linking.openURL. Leaving the app to the Instagram client
-    // makes the action unobservable — that route is honour-only. Here the injected
-    // script sees the request Instagram itself fires and reports URL + status.
-    // The receipt comes back via setParams, NOT a callback in params: React
-    // Navigation warns that functions in params are non-serializable and break
-    // state persistence ("Non-serializable values were found in the navigation
-    // state ... params.onResult (Function)" — seen on device).
-    navigation.navigate('ActionWebView', {
-      url,
-      taskType: task.task_type,
-      task,                    // the WebView now auto-submits, so it needs the id
-      returnTo: 'PostDetail',
-    });
-
-    if (status === 'idle') {
-      // Server records the verification baseline (follower/like count) at start;
-      // its started_at and delay are authoritative
-      startedAtRef.current = Date.now();
-      startCountdown(FALLBACK_DELAY_SECONDS);
-      api.startTask(task.id)
-        .then(res => {
-          if (res?.started_at) startedAtRef.current = res.started_at;
-          if (res?.delay_seconds) {
-            const elapsed = Math.floor((Date.now() - startedAtRef.current) / 1000);
-            const remaining = Math.max(0, res.delay_seconds - elapsed);
-            clearInterval(timerRef.current);
-            if (remaining > 0) startCountdown(remaining);
-            else setStatus('ready');
-          }
-        })
-        .catch(() => {}); // offline → server falls back to client started_at
-    }
-  };
-
-  const handleVerify = async () => {
-    if (status === 'countdown') {
-      Alert.alert(t('common.error'), `Wait ${countdown}s after opening in Instagram.`);
-      return;
-    }
-    setStatus('verifying');
-    setErrorMsg('');
-    try {
-      if (__DEV__) console.log('[WV-RECEIPT]', JSON.stringify(receiptRef.current));
-      const res = await api.verifyTask(task.id, startedAtRef.current, receiptRef.current);
-      if (__DEV__) console.log('[WV-VERIFY]', JSON.stringify({ method: res.method, verified: res.verified, degraded: res.degraded }));
-      if (res.verified) {
-        setStatus('done');
-        await refreshUser().catch(() => {});
-        Alert.alert(
-          res.degraded ? '⚠️ Coins Awarded' : '✅ Verified!',
-          res.message || `+${res.coins_earned} coins`,
-          [{ text: t('common.ok'), onPress: () => navigation.goBack() }]
-        );
-      }
-    } catch (err) {
-      setStatus('failed');
-      const remaining = err.message.match(/Wait (\d+)/)?.[1];
-      if (remaining) {
-        setErrorMsg(`Wait ${remaining}s more before verifying.`);
-      } else {
-        setErrorMsg(err.message || t('postDetail.notDetected'));
-      }
-    }
-  };
-
-  // Combo tasks must spell out EVERY action. Verification is anchored on the comment,
-  // so a user who only likes gets "not detected" and rightly feels cheated — the
-  // instructions have to make the comment obviously mandatory.
   const steps = {
     follow:  t('postDetail.followSteps'),
     like:    t('postDetail.likeSteps'),
@@ -128,14 +27,16 @@ export default function PostDetailScreen({ route, navigation }) {
     full:         [t('postDetail.followSteps'), t('postDetail.likeSteps'), t('postDetail.commentSteps')].join(String.fromCharCode(10)),
   };
 
-  const getVerifyLabel = () => {
-    if (status === 'verifying') return t('postDetail.verifying');
-    if (status === 'done')      return t('postDetail.verified');
-    if (status === 'countdown') return `${t('postDetail.verify')} (${countdown}s)`;
-    return t('postDetail.verify');
+  const openTask = () => {
+    const url = task.instagram_media_permalink || `https://instagram.com/${task.owner_username}`;
+    // The WebView owns verification now: it watches the action and auto-submits,
+    // so nothing needs to come back to this screen.
+    navigation.navigate('ActionWebView', {
+      url,
+      taskType: task.task_type,
+      task,
+    });
   };
-
-  const verifyDisabled = status === 'verifying' || status === 'done' || status === 'idle';
 
   return (
     <ScrollView style={styles.container}>
@@ -153,36 +54,10 @@ export default function PostDetailScreen({ route, navigation }) {
         <Text style={styles.steps}>{steps[task.task_type] || ''}</Text>
       </View>
 
-      <TouchableOpacity style={styles.openBtn} onPress={handleOpen}>
+      <TouchableOpacity style={styles.openBtn} onPress={openTask}>
         <Text style={styles.openBtnText}>{t('postDetail.openInstagram')}</Text>
       </TouchableOpacity>
-
-      {status === 'idle' && (
-        <Text style={styles.hint}>Open in Instagram first, then come back to verify.</Text>
-      )}
-
-      {status === 'countdown' && (
-        <View style={styles.countdownBox}>
-          <Text style={styles.countdownLabel}>Waiting for action…</Text>
-          <Text style={styles.countdownTimer}>{countdown}s</Text>
-        </View>
-      )}
-
-      <TouchableOpacity
-        style={[styles.verifyBtn, verifyDisabled && styles.verifyBtnDisabled]}
-        onPress={handleVerify}
-        disabled={verifyDisabled}
-      >
-        {status === 'verifying' ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.verifyText}>{getVerifyLabel()}</Text>
-        )}
-      </TouchableOpacity>
-
-      {(status === 'failed' || errorMsg) && (
-        <Text style={styles.failed}>{errorMsg || t('postDetail.notDetected')}</Text>
-      )}
+      <Text style={styles.hint}>{t('postDetail.autoPayHint')}</Text>
     </ScrollView>
   );
 }
@@ -196,23 +71,9 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '600', marginBottom: 8 },
   steps: { color: colors.textSecondary, fontSize: 14, lineHeight: 22 },
   openBtn: {
-    backgroundColor: colors.link, margin: 16, paddingVertical: 14,
+    backgroundColor: colors.primary, margin: 16, paddingVertical: 15,
     borderRadius: borderRadius.md, alignItems: 'center',
   },
-  openBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  hint: { color: colors.textSecondary, fontSize: 13, textAlign: 'center', marginBottom: 8 },
-  countdownBox: {
-    marginHorizontal: 16, marginBottom: 8, padding: 12,
-    backgroundColor: colors.surface, borderRadius: borderRadius.md,
-    borderWidth: 0.5, borderColor: colors.border, alignItems: 'center',
-  },
-  countdownLabel: { color: colors.textSecondary, fontSize: 13 },
-  countdownTimer: { color: colors.primary, fontSize: 28, fontWeight: '800', marginTop: 4 },
-  verifyBtn: {
-    backgroundColor: colors.primary, marginHorizontal: 16, marginTop: 8, paddingVertical: 14,
-    borderRadius: borderRadius.md, alignItems: 'center',
-  },
-  verifyBtnDisabled: { opacity: 0.45 },
-  verifyText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  failed: { color: colors.danger, textAlign: 'center', marginTop: 12, marginHorizontal: 16, fontSize: 14 },
+  openBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  hint: { color: colors.textSecondary, fontSize: 13, textAlign: 'center', marginHorizontal: 24 },
 });

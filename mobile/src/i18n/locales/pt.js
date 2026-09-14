@@ -25,6 +25,7 @@ export default {
     empty: "Nenhuma tarefa disponível\nPuxe para atualizar", slots: "vagas restantes"
   },
   postDetail: {
+    autoPayHint: "Faça na aba que abrir — você será pago automaticamente assim que terminar.",
     howToComplete: "Como completar",
     followSteps: "1. Abra o perfil\n2. Toque em Seguir\n3. Volte e verifique",
     likeSteps: "1. Abra a publicação\n2. Toque no coração\n3. Volte e verifique",

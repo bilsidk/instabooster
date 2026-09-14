@@ -25,6 +25,7 @@ export default {
     empty: "No tasks available\nPull to refresh", slots: "slots left"
   },
   postDetail: {
+    autoPayHint: "Do it in the app that opens — you'll be paid automatically the moment it's done.",
     howToComplete: "How to Complete",
     followSteps: "1. Open the profile\n2. Tap Follow\n3. Return and tap Verify",
     likeSteps: "1. Open the post\n2. Tap the heart\n3. Return and tap Verify",

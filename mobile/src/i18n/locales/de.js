@@ -25,6 +25,7 @@ export default {
     empty: "Keine Aufgaben verfügbar\nZiehen zum Aktualisieren", slots: "Plätze übrig"
   },
   postDetail: {
+    autoPayHint: "Erledige es in der App, die sich öffnet — du wirst automatisch bezahlt, sobald es fertig ist.",
     howToComplete: "So wird es erledigt",
     followSteps: "1. Profil öffnen\n2. Auf Folgen tippen\n3. Zurückkehren und verifizieren",
     likeSteps: "1. Beitrag öffnen\n2. Auf das Herz tippen\n3. Zurückkehren und verifizieren",

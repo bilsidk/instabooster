@@ -25,6 +25,7 @@ export default {
     empty: "작업 없음\n당겨서 새로고침", slots: "남은 슬롯"
   },
   postDetail: {
+    autoPayHint: "열리는 앱에서 수행하세요 — 완료 즉시 자동으로 지급됩니다.",
     howToComplete: "완료 방법",
     followSteps: "1. 프로필 열기\n2. 팔로우 탭하기\n3. 돌아와서 확인",
     likeSteps: "1. 게시물 열기\n2. 하트 탭하기\n3. 돌아와서 확인",

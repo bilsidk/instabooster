@@ -25,6 +25,7 @@ export default {
     empty: "没有任务\n下拉刷新", slots: "剩余名额"
   },
   postDetail: {
+    autoPayHint: "在打开的页面中完成 — 完成后会自动发放奖励。",
     howToComplete: "如何完成",
     followSteps: "1. 打开主页\n2. 点击关注\n3. 返回并验证",
     likeSteps: "1. 打开帖子\n2. 点击心形\n3. 返回并验证",

@@ -277,19 +277,16 @@ export default function ActionWebViewScreen({ route, navigation }) {
           })}
         </View>
 
-        {/* No Verify button and no timer: the task pays itself the moment every
-            row is green (issue 3). The right-hand element reflects that state
-            instead of asking for a tap. */}
-        {phase === 'submitting' ? (
+        {/* No Done button: the task pays itself the moment every row is green,
+            and the header back arrow handles leaving without finishing. Only the
+            live state is shown — a spinner while submitting, a tick when paid. */}
+        {phase === 'submitting' && (
           <View style={styles.doneBtn}><ActivityIndicator color="#fff" /></View>
-        ) : phase === 'paid' ? (
+        )}
+        {phase === 'paid' && (
           <View style={[styles.doneBtn, styles.doneBtnPaid]}>
             <Text style={styles.doneText}>✓</Text>
           </View>
-        ) : (
-          <TouchableOpacity style={styles.doneBtn} onPress={finish}>
-            <Text style={styles.doneText}>{t('webview.done')}</Text>
-          </TouchableOpacity>
         )}
       </View>
 
