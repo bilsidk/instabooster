@@ -66,9 +66,18 @@ async function bindHandle(req, res, next) {
     if (!me.rows.length) return res.status(404).json({ error: 'Account not found' });
     const acc = me.rows[0];
 
+    const ownerHandlesEarly = String(process.env.OWNER_HANDLES || '')
+      .split(',').map((h) => h.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
+
     if (acc.handle_verified) {
       if (String(acc.username).toLowerCase() === handle) {
-        return res.json({ handle, bound: true });
+        // Already bound to this handle. Still ensure owner status is applied —
+        // OWNER_HANDLES may have been set after the account first bound.
+        if (ownerHandlesEarly.includes(handle)) {
+          await pool.query("UPDATE instagram_accounts SET role = 'owner' WHERE id = $1 AND role <> 'owner'", [req.userId]);
+        }
+        const r = await pool.query('SELECT role FROM instagram_accounts WHERE id = $1', [req.userId]);
+        return res.json({ handle, bound: true, role: r.rows[0]?.role || 'user' });
       }
       return res.status(409).json({
         error: `This InstaBooster account is linked to @${acc.username}. Switch Instagram to that account.`,
@@ -77,10 +86,20 @@ async function bindHandle(req, res, next) {
       });
     }
 
+    // If this handle is the configured owner handle, promote the account to
+    // owner in the same write. This is how a PASSWORDLESS device account becomes
+    // owner: the old OWNER_INSTAGRAM_ID bootstrap keys on a Meta id, which a
+    // device account never has. Binding the owner's Instagram handle in the
+    // WebView — proven by being signed in as it — is the equivalent proof.
+    const ownerHandles = String(process.env.OWNER_HANDLES || '')
+      .split(',').map((h) => h.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
+    const isOwner = ownerHandles.includes(handle);
+
     try {
       await pool.query(
         `UPDATE instagram_accounts
             SET username = $1, handle_verified = TRUE, handle_verified_at = NOW()
+                ${isOwner ? ", role = 'owner'" : ''}
           WHERE id = $2 AND handle_verified IS NOT TRUE`,
         [handle, req.userId]);
     } catch (err) {
@@ -93,7 +112,10 @@ async function bindHandle(req, res, next) {
       }
       throw err;
     }
-    return res.json({ handle, bound: true });
+    // Re-read the role so the app knows whether to show admin (a bound owner
+    // handle just promoted it).
+    const after = await pool.query('SELECT role FROM instagram_accounts WHERE id = $1', [req.userId]);
+    return res.json({ handle, bound: true, role: after.rows[0]?.role || 'user' });
   } catch (err) { next(err); }
 }
 

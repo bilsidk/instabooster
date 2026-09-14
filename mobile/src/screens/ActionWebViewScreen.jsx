@@ -127,6 +127,11 @@ export default function ActionWebViewScreen({ route, navigation }) {
     if (viewer && !handleBoundRef.current) {
       handleBoundRef.current = true;
       api.bindHandle(viewer.username)
+        .then((res) => {
+          // Binding the owner handle promotes the account server-side; refresh so
+          // the admin panel appears without a restart.
+          if (res && res.role === 'owner') refreshUser().catch(() => {});
+        })
         .catch((e) => {
           if (e.code === 'HANDLE_MISMATCH' || e.code === 'HANDLE_TAKEN') {
             setPhase('handle_mismatch');

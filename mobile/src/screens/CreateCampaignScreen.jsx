@@ -67,8 +67,8 @@ export default function CreateCampaignScreen({ navigation }) {
     { key: 'like_comment', label: t('createCampaign.likeComment'),   verified: true  },
     { key: 'full',         label: t('createCampaign.full'),          verified: true  },
     { key: 'comment',      label: t('createCampaign.getComments'),   verified: true  },
-    { key: 'follow',       label: t('createCampaign.getFollowers'),  verified: false },
-    { key: 'like',         label: t('createCampaign.getLikes'),      verified: false },
+    { key: 'follow',       label: t('createCampaign.getFollowers'),  verified: true  },
+    { key: 'like',         label: t('createCampaign.getLikes'),      verified: true  },
   ];
   const activeType = types.find(x => x.key === type);
 
