@@ -11,16 +11,6 @@ export default function ProfileScreen({ navigation }) {
   const { user, signOut } = useAuth();
   const { t } = useI18n();
 
-  const handleDisconnect = () => {
-    Alert.alert(t('profile.disconnect'), t('profile.deleteConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.confirm'), style: 'destructive',
-        onPress: async () => { try { await api.disconnectInstagram(); } catch {} signOut(); },
-      },
-    ]);
-  };
-
   const handleSignOut = () => {
     Alert.alert(t('auth.signOut'), '', [
       { text: t('common.cancel'), style: 'cancel' },
@@ -69,20 +59,17 @@ export default function ProfileScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      {(user?.role === 'owner' || __DEV__) && (
+      {/* OWNER ONLY, every build. Both the admin panel and the WebView debug
+          diagnostic are for the operator, never a normal user — gating on role
+          alone means a mispackaged dev build cannot leak them either. */}
+      {user?.role === 'owner' && (
         <View style={styles.section}>
-          {/* The admin panel stays OWNER-only even in dev — it grants coins and
-              bans accounts, and a dev build pointed at production is still
-              production. Only the read-only debug screen relaxes to __DEV__. */}
-          {user?.role === 'owner' && (
-            <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('Admin')}>
-              <Text style={styles.menuText}>{t('profile.adminPanel')}</Text>
-              <Text style={styles.chevron}>›</Text>
-            </TouchableOpacity>
-          )}
-          {/* Owner-only diagnostic. Deliberately NOT translated: it is a developer
-              tool whose output is raw endpoint URLs, and adding it to 15 locale
-              files would imply it is a user-facing feature. */}
+          <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('Admin')}>
+            <Text style={styles.menuText}>{t('profile.adminPanel')}</Text>
+            <Text style={styles.chevron}>›</Text>
+          </TouchableOpacity>
+          {/* Diagnostic that reads raw Instagram endpoints — used to re-capture the
+              operation names when Instagram renames one. Not translated on purpose. */}
           <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={() => navigation.navigate('WebViewDebug')}>
             <Text style={styles.menuText}>WebView debug</Text>
             <Text style={styles.chevron}>›</Text>
@@ -94,20 +81,16 @@ export default function ProfileScreen({ navigation }) {
         <LanguagePicker />
       </View>
 
-      <View style={styles.section}>
-        <TouchableOpacity style={styles.menuItem} onPress={handleDisconnect}>
-          <Text style={[styles.menuText, styles.dangerText]}>{t('profile.disconnect')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={handleSignOut}>
-          <Text style={[styles.menuText, styles.dangerText]}>{t('auth.signOut')}</Text>
-        </TouchableOpacity>
-      </View>
+      {/* Sign Out is the primary action here; Delete Account is a quieter,
+          secondary link below it. "Disconnect Instagram" was removed — with
+          passwordless accounts there is no Instagram connection to sever. */}
+      <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut}>
+        <Text style={styles.signOutText}>{t('auth.signOut')}</Text>
+      </TouchableOpacity>
 
-      <View style={styles.deleteSection}>
-        <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
-          <Text style={styles.deleteBtnText}>{t('profile.deleteAccount')}</Text>
-        </TouchableOpacity>
-      </View>
+      <TouchableOpacity style={styles.deleteLink} onPress={handleDelete}>
+        <Text style={styles.deleteLinkText}>{t('profile.deleteAccount')}</Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -145,5 +128,9 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.danger, borderRadius: borderRadius.md,
     paddingVertical: 14, alignItems: 'center',
   },
+  signOutBtn: { marginHorizontal: 16, marginTop: 8, paddingVertical: 15, borderRadius: 12, alignItems: 'center', backgroundColor: colors.primary },
+  signOutText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  deleteLink: { alignItems: 'center', paddingVertical: 18 },
+  deleteLinkText: { color: colors.textSecondary, fontSize: 13, textDecorationLine: 'underline' },
   deleteBtnText: { color: colors.danger, fontSize: 15, fontWeight: '600' },
 });

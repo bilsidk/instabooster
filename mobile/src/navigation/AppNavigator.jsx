@@ -61,7 +61,7 @@ function ProfileStack({ t, isAdmin }) {
       {isAdmin && (
         <Stack.Screen name="Admin" component={AdminScreen} options={{ title: t('admin.title'), headerBackTitle: t('common.back') }} />
       )}
-      {(isAdmin || __DEV__) && (
+      {isAdmin && (
         // Owner-gated in RELEASE, always present in DEV. It shows raw Instagram
         // request URLs, so a normal user should never reach it — but it is needed
         // every time Instagram changes an endpoint, not once, so it ships rather
