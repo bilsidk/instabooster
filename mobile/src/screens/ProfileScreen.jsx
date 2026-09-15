@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Alert, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Alert, ScrollView, Linking } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
 import LanguagePicker from '../components/LanguagePicker';
@@ -10,6 +10,15 @@ import CoinsDisplay from '../components/CoinsDisplay';
 export default function ProfileScreen({ navigation }) {
   const { user, signOut } = useAuth();
   const { t } = useI18n();
+
+  const handleReport = () => {
+    // Opens the user's mail app to our safety contact. Backs the Play child-safety
+    // attestation that users can report concerns in-app.
+    const subject = encodeURIComponent('InstaBooster — Safety report');
+    const body = encodeURIComponent('Describe the account, campaign, or content you are reporting:');
+    Linking.openURL(`mailto:bilsidk@gmail.com?subject=${subject}&body=${body}`)
+      .catch(() => Alert.alert(t('common.error'), 'bilsidk@gmail.com'));
+  };
 
   const handleSignOut = () => {
     Alert.alert(t('auth.signOut'), '', [
@@ -79,6 +88,15 @@ export default function ProfileScreen({ navigation }) {
 
       <View style={styles.section}>
         <LanguagePicker />
+      </View>
+
+      {/* Report a safety concern — sends an email to our safety contact. Required
+          to truthfully attest in-app reporting on Play's child-safety form. */}
+      <View style={styles.section}>
+        <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={handleReport}>
+          <Text style={styles.menuText}>{t('profile.report')}</Text>
+          <Text style={styles.chevron}>›</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Sign Out is the primary action here; Delete Account is a quieter,

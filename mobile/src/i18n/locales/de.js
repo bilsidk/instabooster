@@ -60,6 +60,7 @@ export default {
     empty: "Noch keine Kampagnen", actionDone: "{action} erfolgreich"
   },
   profile: {
+    report: "Ein Problem melden",
     title: "Profil", tasks: "Abgeschlossene Aufgaben", campaigns: "Kampagnen",
     myCampaigns: "Meine Kampagnen", adminPanel: "Admin-Panel",
     disconnect: "Instagram trennen", signOut: "Abmelden",

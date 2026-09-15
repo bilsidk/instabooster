@@ -60,6 +60,7 @@ export default {
     empty: "暂无活动", actionDone: "{action}成功"
   },
   profile: {
+    report: "举报问题",
     title: "个人资料", tasks: "已完成任务", campaigns: "活动",
     myCampaigns: "我的活动", adminPanel: "管理面板",
     disconnect: "断开Instagram", signOut: "退出登录",

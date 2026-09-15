@@ -60,6 +60,7 @@ export default {
     empty: "এখনো কোনো ক্যাম্পেইন নেই", actionDone: "{action} সফল"
   },
   profile: {
+    report: "উদ্বেগ রিপোর্ট করুন",
     title: "প্রোফাইল", tasks: "সম্পন্ন টাস্ক", campaigns: "ক্যাম্পেইন",
     myCampaigns: "আমার ক্যাম্পেইন", adminPanel: "অ্যাডমিন প্যানেল",
     disconnect: "Instagram সংযোগ বিচ্ছিন্ন করুন", signOut: "সাইন আউট",

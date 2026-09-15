@@ -60,6 +60,7 @@ export default {
     empty: "Belum ada kampanye", actionDone: "{action} berhasil"
   },
   profile: {
+    report: "Laporkan masalah",
     title: "Profil", tasks: "Tugas Selesai", campaigns: "Kampanye",
     myCampaigns: "Kampanye Saya", adminPanel: "Panel Admin",
     disconnect: "Putuskan Instagram", signOut: "Keluar",

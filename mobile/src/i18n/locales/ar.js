@@ -60,6 +60,7 @@ export default {
     empty: "لا توجد حملات بعد", actionDone: "{action} تم بنجاح"
   },
   profile: {
+    report: "الإبلاغ عن مشكلة",
     title: "الملف", tasks: "المهام المنجزة", campaigns: "الحملات",
     myCampaigns: "حملاتي", adminPanel: "لوحة الإدارة",
     disconnect: "قطع اتصال إنستجرام", signOut: "تسجيل الخروج",

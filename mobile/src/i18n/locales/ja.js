@@ -60,6 +60,7 @@ export default {
     empty: "キャンペーンなし", actionDone: "{action}完了"
   },
   profile: {
+    report: "問題を報告",
     title: "プロフィール", tasks: "完了タスク", campaigns: "キャンペーン",
     myCampaigns: "マイキャンペーン", adminPanel: "管理パネル",
     disconnect: "Instagram接続を解除", signOut: "サインアウト",

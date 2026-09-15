@@ -60,6 +60,7 @@ export default {
     empty: "Henüz kampanya yok", actionDone: "{action} başarılı"
   },
   profile: {
+    report: "Bir sorunu bildir",
     title: "Profil", tasks: "Tamamlanan Görevler", campaigns: "Kampanyalar",
     myCampaigns: "Kampanyalarım", adminPanel: "Yönetici Paneli",
     disconnect: "Instagram Bağlantısını Kes", signOut: "Çıkış Yap",

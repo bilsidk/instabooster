@@ -60,6 +60,7 @@ export default {
     empty: "अभी कोई कैंपेन नहीं", actionDone: "{action} सफल"
   },
   profile: {
+    report: "समस्या की रिपोर्ट करें",
     title: "प्रोफ़ाइल", tasks: "पूरे किए टास्क", campaigns: "कैंपेन",
     myCampaigns: "मेरे कैंपेन", adminPanel: "एडमिन पैनल",
     disconnect: "Instagram डिस्कनेक्ट करें", signOut: "साइन आउट",

@@ -60,6 +60,7 @@ export default {
     empty: "캠페인 없음", actionDone: "{action} 성공"
   },
   profile: {
+    report: "신고하기",
     title: "프로필", tasks: "완료한 작업", campaigns: "캠페인",
     myCampaigns: "내 캠페인", adminPanel: "관리자 패널",
     disconnect: "Instagram 연결 해제", signOut: "로그아웃",
