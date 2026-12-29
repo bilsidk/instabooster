@@ -16,8 +16,8 @@ export default function ProfileScreen({ navigation }) {
     // attestation that users can report concerns in-app.
     const subject = encodeURIComponent('InstaBooster — Safety report');
     const body = encodeURIComponent('Describe the account, campaign, or content you are reporting:');
-    Linking.openURL(`mailto:bilsidk@gmail.com?subject=${subject}&body=${body}`)
-      .catch(() => Alert.alert(t('common.error'), 'bilsidk@gmail.com'));
+    Linking.openURL(`mailto:support@subsbooster.com?subject=${subject}&body=${body}`)
+      .catch(() => Alert.alert(t('common.error'), 'support@subsbooster.com'));
   };
 
   const handleSignOut = () => {

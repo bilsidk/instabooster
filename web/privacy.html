@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- STILL A PLACEHOLDER: support@subsbooster.com (contact address). See web/README.md. -->
+<!-- STILL A PLACEHOLDER: <!--email_off-->support@subsbooster.com<!--/email_off--> (contact address). See web/README.md. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -45,35 +45,37 @@ footer{border-top:1px solid var(--border);background:var(--bg2)}
 
 <main>
 <h1>Privacy Policy</h1>
-<div class="updated">Last updated: 6 September 2026</div>
-<!-- OPERATOR-BLOCK-START — added 2026-09-09 for Meta business verification.
-     Meta rejected verification because the legal business name was not present
-     on the website. Safe to delete this whole block once verification is granted. -->
-<div class="operator" style="border:1px solid var(--border,#2A2A3A);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:13.5px;line-height:1.6">
-  <strong>Operated by:</strong> VIP Store (BEN OUN BILEL)<br>
-  Cité El Fateh, Bir Ali Ben Khelifa, Sfax 3040, Tunisia<br>
-  Tax ID (Matricule Fiscal): 19420836<br>
-  Contact: <a href="mailto:support@subsbooster.com">support@subsbooster.com</a>
-</div>
-<!-- OPERATOR-BLOCK-END -->
+<div class="updated">Last updated: 10 December 2026</div>
 
 
 <p>InstaBooster is an engagement-exchange service for Instagram creators. This policy explains exactly what we collect, why, how long we keep it, and what happens when you delete your account.</p>
 
 <h2>1. Information We Collect</h2>
-<p>When you sign in with Instagram Business Login, we receive and store:</p>
+<p>InstaBooster has no sign-up form and no password. The app signs you in with identifiers from your device, and we store:</p>
 <ul>
-  <li><strong>Your Instagram username</strong>, which you confirm by being signed in to Instagram inside the in-app browser. We use it to label your tasks and campaigns.</li>
-  <li><strong>Basic activity in the app</strong> — the tasks you complete, the campaigns you run, and your coin balance. We never receive or store your Instagram password, and we hold no login or token for your Instagram account.</li>
-  <li><strong>A device identifier.</strong> On the mobile app this is derived from your device so that one device maps to one account; on the web it is a random value stored in your browser. It is used to create your account and to limit how many accounts a single device can run.</li>
+  <li><strong>A random install ID.</strong> The app creates it once and keeps it in its own storage; on the website it is a random value kept in your browser. We store it with your account and use it to sign you in and to limit how many accounts one device can run.</li>
+  <li><strong>A one-way code made from your phone's Android ID</strong> (mobile app only), so that one phone stays one account after a reinstall. We never store the Android ID itself.</li>
+  <li><strong>A Google Play Integrity result</strong> (mobile app only). When you sign in, and again from time to time, the app asks Google Play for a token that says whether the app is the genuine one from Google Play and whether it runs on a genuine Android device. Our server sends the token to Google and stores the answer: the integrity level, whether the device and the app were recognised, and when it was checked.</li>
+  <li><strong>Your Instagram username</strong>, once you connect Instagram. The app reads your username and your numeric Instagram ID from the Instagram page you are signed in to in the in-app browser. We store the username; the numeric ID is used only to confirm the sign-in and is not stored. We never receive or store your Instagram password. (A few test accounts signed in through Instagram's own login page instead; for those we also store the Instagram account ID, profile picture address and access token that Instagram returned.)</li>
 </ul>
 <p>While you use the service we also store:</p>
 <ul>
-  <li><strong>Your coin balance</strong> and a full transaction ledger of every coin earned, spent or refunded.</li>
-  <li><strong>Task activity</strong> — which tasks you started, when you started them, and which you completed.</li>
-  <li><strong>Anti-abuse signals</strong> — a trust score, a count of reclaimed rewards, and ban status with its reason.</li>
-  <li><strong>Campaigns you create</strong>, including the Instagram post they target.</li>
+  <li><strong>Your coin balance</strong> and a ledger of every coin earned, spent, held, refunded or taken back, with dates.</li>
+  <li><strong>Task activity</strong> — which tasks you started and when, which you completed, how each was confirmed, the coins paid, the results of later re-checks that a follow or like is still in place, and any report you made that an account you were asked to follow is private.</li>
+  <li><strong>Campaigns you create</strong> — the Instagram post or account they target, its link, and its caption and preview picture address when available — and the Instagram accounts you saved as follow targets.</li>
+  <li><strong>Anti-abuse data</strong> — a trust score, a count of reclaimed rewards, strikes, ban status with its reason, flags for our review, which devices and phones are linked to your account, and codes for moving the account to a new phone (stored only as a one-way code and valid for 10 minutes).</li>
+  <li><strong>Invites</strong> — your invite code; and, if you joined with someone's invite code or someone joins with yours, who invited whom, how the code was entered, its status, when it was recorded and rewarded, and the coins paid.</li>
+  <li><strong>Promo codes</strong> you redeemed.</li>
+  <li><strong>Purchases.</strong> For a Google Play purchase: the purchase token, the order number, the product, the coins, the date and whether it was refunded. Google Play handles the payment; we never see your card or payment details. On the website, coins can also be bought with cryptocurrency through NOWPayments; we store the invoice number, our order number, the price in US dollars, the coins and the payment status.</li>
+  <li><strong>Reports you send</strong> with "Report a concern" — the category, your message, the optional "about" text, the app's language and the task or campaign number — stored together with your account number and Instagram username.</li>
 </ul>
+<p>Some data passes through our server without being stored:</p>
+<ul>
+  <li><strong>Comment text.</strong> For a comment task, the app sends the comment you typed with the task check. The server uses it to reject junk comments and does not keep it.</li>
+  <li><strong>Comment ideas.</strong> For a comment task, the app sends the post's caption, the address of its picture and, for a video, one small still frame, so that the server can suggest comments about that post. These are passed to Google Gemini (see section 4). We keep the suggestions it writes for each campaign, which contain nothing about you. The first part of the caption is also written to our server log.</li>
+  <li><strong>IP address.</strong> Every request reaches us through Cloudflare with your IP address. Our server uses it in memory to limit how many requests one address can make. It is stored only when you enter a code to move an account to a new phone (deleted after one day) and in our internal log entry when an account is moved.</li>
+</ul>
+<p>The app does not collect your location, contacts, photos, files or advertising ID, and it contains no advertising, analytics or crash-reporting code. Reminders are local notifications scheduled on your phone; no notification token is sent to us.</p>
 
 <h2>2. How We Use Your Information</h2>
 <ul>
@@ -87,45 +89,62 @@ footer{border-top:1px solid var(--border);background:var(--bg2)}
 <h2>3. Instagram Data — What We Access and Why</h2>
 <p>InstaBooster does <strong>not</strong> connect to your Instagram account through Instagram's API, and it does not ask for your Instagram password. Instead, the app shows Instagram's own website in an in-app browser, where you are signed in to your own session.</p>
 <ul>
-  <li>When you complete a task, the app observes only that the action reached Instagram — the request and its result. It reads no cookies, no password, and no private content.</li>
-  <li>To run a like or comment campaign you paste a link to your own public post; to run a follow campaign you choose which account to grow. We check only that a pasted post is publicly visible.</li>
+  <li>When you complete a task, the app observes the action's request and Instagram's answer. For a comment task it also reads the comment you typed, and it reads your username and Instagram ID from the page to confirm which account is signed in. To re-check later that a follow or like is still in place, it reads that from Instagram inside your session. Your Instagram cookies stay on your phone and are never sent to us, and the app never reads your password.</li>
+  <li>To run a like or comment campaign you paste a link to your own public post; to run a follow campaign you choose which account to grow. We check only that the post or account exists, is public and, for a comment campaign, accepts comments.</li>
 </ul>
 <div class="box">
-  <p><strong>We never act on your behalf, and we never ask for your Instagram password.</strong> You perform every action yourself, signed in to Instagram in the app's in-app browser, in your own session. The app observes only whether the action reached Instagram (the request and its result) — it reads no cookies, no password, and nothing else from your Instagram account, and sends none of that to our servers.</p>
+  <p><strong>We never act on your behalf, and we never ask for your Instagram password.</strong> You perform every action yourself, signed in to Instagram in the app's in-app browser, in your own session. The app sends our servers only the items listed in section 1 — never your password and never your Instagram cookies.</p>
 </div>
 <p>Because everything happens in your own browser session, verification is a signal with better provenance than a self-report, never a claim of perfect proof. Our anti-abuse checks (limits, delayed payout, periodic re-checks) carry the rest.</p>
 
 <h2>4. How We Share Information</h2>
-<p>We do not sell your data and we do not share it with advertisers or data brokers. Limited sharing happens only with the infrastructure needed to run the service:</p>
+<p>We do not sell your data and we do not share it with advertisers or data brokers. Data leaves our server only to these services, each for the purpose stated:</p>
 <ul>
   <li><strong>Our hosting and database provider</strong>, which stores the data described above.</li>
-  <li><strong>Instagram / Meta</strong> — only in the sense that the in-app browser loads Instagram's own website in your session; we send them no data about you ourselves.</li>
+  <li><strong>Cloudflare</strong>, which carries all traffic between the app or website and our server, including your IP address, and protects the service from attacks.</li>
+  <li><strong>Google Play</strong> — the Play Integrity token is sent to Google to get its result, and Google Play purchase tokens are sent to Google to confirm a purchase and to check for refunds.</li>
+  <li><strong>Google Gemini</strong> — for comment ideas: the caption, picture and video frame of the post (see section 1) and the app's language. No username, account number or device identifier is sent. Google handles this data under its Gemini API terms, which may allow it to use the data to improve its services.</li>
+  <li><strong>NOWPayments</strong> (website only) — when you buy coins with cryptocurrency: the price, a description of the coins bought and our order number, which contains your account number. NOWPayments handles the payment itself.</li>
+  <li><strong>Instagram / Meta</strong> — the in-app browser loads Instagram's own website in your session, and the app re-checks follows and likes there. Our server also asks Instagram for public information and pictures of the posts used in campaigns; apart from the test accounts described in section 1, these requests carry nothing about you.</li>
 </ul>
-<p>Other users of InstaBooster can see your public Instagram username and profile picture on tasks and campaigns — the same information already public on Instagram. They never see your device identifier, coin balance or trust score.</p>
+<p>Other users of InstaBooster can see your Instagram username and profile picture (or a generated picture) on the tasks and campaigns you create. They never see your device identifiers, coin balance, trust score or reports.</p>
 
 <h2>5. Data Storage &amp; Security</h2>
-<p>Data is stored in a PostgreSQL database on our server. We hold no Instagram login or access token for your account. Your app session uses a signed token that expires after 30 days. All traffic is over HTTPS.</p>
+<p>Data is stored in a PostgreSQL database on our server. We hold no Instagram password, and no Instagram access token except for the few test accounts described in section 1. Your app session uses a signed token that expires after 30 days. All traffic is over HTTPS.</p>
 <p>No system is perfectly secure, and we cannot guarantee absolute security. If a breach affects your data, we will inform affected users.</p>
 
 <h2>6. Data Retention &amp; Account Deletion</h2>
-<p>You can delete your account at any time from the app, or by following the steps on our <a href="delete-account.html">account deletion page</a>. Deleting removes your account record, your coin balance, your campaigns and your task history.</p>
+<p>We keep your data while your account exists. You can delete your account at any time from the app, or by following the steps on our <a href="delete-account.html">account deletion page</a>. Deleting removes at once: your account record (Instagram username, install ID, the code made from your Android ID, Play Integrity result, trust score and invite code), your coin balance and ledger, your campaigns, your task history, your saved follow targets, the links to your devices and phones, your invite records, your promo code redemptions and any unfinished cryptocurrency payment.</p>
 <div class="box">
-  <p><strong>One thing is deliberately retained.</strong> When you delete your account we keep a single record containing a one-way account identifier, whether you had been banned (and why), and whether you had already claimed the one-time signup bonus.</p>
-  <p>Without it, anyone could delete and re-create their account to shed a ban or claim the signup bonus repeatedly. This record contains no username, no token, no profile picture and no activity history. It is retained for as long as the service operates.</p>
+  <p><strong>Some records are deliberately kept after deletion.</strong> Without them, anyone could delete and re-create an account to shed a ban or a debt, claim the welcome bonus again, or be paid twice for the same task. They are:</p>
+  <ul>
+    <li><strong>A record for your account key</strong> — a one-way code made from your device identifiers, whether the account was banned (and why), and a mark that no new welcome bonus is paid to it. Kept for as long as the service operates.</li>
+    <li><strong>A record for your Instagram username</strong>, if you connected Instagram. It is created when you connect and shows whether a welcome bonus was paid for that username and when; on deletion we add the coins you owed, your strikes and any ban with its reason. Kept for as long as the service operates. The coins owed, the strikes and the ban count against a new account that connects the same username only within 90 days; after that they are erased when the username is connected again. The welcome-bonus mark does not expire. A ban is never re-applied automatically; the new account is flagged for our review.</li>
+    <li><strong>The Instagram posts and accounts you were paid for</strong>, with your username, so that the same Instagram account is not paid twice for the same target. Kept for as long as the service operates.</li>
+    <li><strong>Your paid tasks</strong> (task number, coins, how each was confirmed, completion date) and any welcome bonus still owed, with your username. If the same Instagram username connects again within 90 days, they move to the new account and are re-checked like any task. If it connects after 90 days, they are deleted; otherwise they are kept for as long as the service operates. (For the test accounts described in section 1 they are kept by Instagram account ID, without the 90-day limit.)</li>
+    <li><strong>Google Play purchase records</strong> (purchase token, order number, product, coins, date, refund status), no longer linked to any account, so that refunds can be matched and our sales records stay complete. Kept for as long as the service operates.</li>
+    <li><strong>Reports you sent</strong>, which keep your account number and Instagram username. Kept for as long as the service operates.</li>
+    <li><strong>Our internal log of staff actions</strong> on your account: the account number, the action, and its reason or amount; for a move to a new phone, also the IP address and shortened device identifiers. Kept for as long as the service operates.</li>
+    <li><strong>Re-check results</strong> (account number, task number, result), deleted 60 days after they were recorded, and <strong>move-code attempts</strong> (install ID and IP address), deleted after one day.</li>
+    <li><strong>Ledger lines on other people's accounts</strong> — for example invite rewards paid to the person who invited you or whom you invited — stay on that person's account and show your account number.</li>
+    <li><strong>Server logs</strong>, which record account numbers but not usernames (apart from the caption text noted in section 1). Kept for as long as the service operates.</li>
+    <li><strong>Backups.</strong> Deleted data remains in our database backups until those backups are deleted. Nightly backups are deleted after 21 days; copies made before a change to the server are kept until we delete them.</li>
+  </ul>
+  <p>These records are used only to prevent abuse, to handle refunds and reports, and to run the service. They are never shown to other users.</p>
 </div>
-<p>Revoking InstaBooster's access from within Instagram's own settings stops all further access immediately, but does not by itself delete data already stored — use the deletion steps for that.</p>
+<p>Uninstalling the app or clearing its data removes the Instagram session from your phone, but does not delete data we already hold — use the deletion steps for that.</p>
 
 <h2>7. Children's Privacy</h2>
 <p>InstaBooster is not directed at children. You must meet Instagram's own minimum age requirement and be old enough to form a binding contract where you live. If we learn that we hold data from a child below the applicable age, we will delete it.</p>
 
 <h2>8. Your Rights</h2>
-<p>Depending on where you live, you may have the right to access, correct, export or erase your personal data, or to object to its processing. Deleting your account satisfies most erasure requests directly, subject to the retained anti-abuse record described in section 6. For anything else, contact us.</p>
+<p>Depending on where you live, you may have the right to access, correct, export or erase your personal data, or to object to its processing. Deleting your account satisfies most erasure requests directly, subject to the records kept after deletion described in section 6. For anything else, contact us.</p>
 
 <h2>9. Changes to This Policy</h2>
 <p>If we change this policy we will update the date at the top of this page. Continuing to use InstaBooster after a change means you accept the updated policy.</p>
 
 <h2>10. Contact</h2>
-<p>Questions about this policy or your data: <a href="mailto:support@subsbooster.com">support@subsbooster.com</a>.</p>
+<p>Questions about this policy or your data: <!--email_off--><a href="mailto:support@subsbooster.com">support@subsbooster.com</a><!--/email_off-->.</p>
 </main>
 
 <footer>
